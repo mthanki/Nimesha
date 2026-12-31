@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -258,7 +259,7 @@ private fun DayCell(
     }
     Surface(
         modifier = modifier
-            .aspectRatio(0.92f)
+            .heightIn(min = 52.dp)
             .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(10.dp),
@@ -266,14 +267,15 @@ private fun DayCell(
         border = if (borderColor != Color.Transparent) BorderStroke(1.dp, borderColor) else null
     ) {
         Column(
-            modifier = Modifier.padding(2.dp),
+            modifier = Modifier.padding(horizontal = 2.dp, vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)
         ) {
             Text(
                 text = "$dayNum",
                 color = if (isSelected) p.accent else p.textPrimary,
                 fontSize = 12.5.sp,
+                lineHeight = 14.sp,
                 fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Normal
             )
             if (summary != null) {
@@ -283,21 +285,24 @@ private fun DayCell(
                 Text(
                     text = tTag,
                     color = p.textSecondary,
-                    fontSize = 8.5.sp,
+                    fontSize = 9.sp,
+                    lineHeight = 10.sp,
                     maxLines = 1
                 )
-                if (summary.vratMarkers.isNotEmpty()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        summary.vratMarkers.take(3).forEach { m ->
-                            val c = when (m.type) {
-                                VratType.EKADASHI -> p.accent
-                                VratType.PURNIMA, VratType.FESTIVAL -> p.gold
-                                VratType.AMAVASYA -> p.neutral
-                                VratType.PRADOSH -> p.auspicious
-                                VratType.SANKASHTI -> p.vermilion
-                            }
-                            Box(modifier = Modifier.size(4.5.dp).background(c, CircleShape))
+                Row(
+                    modifier = Modifier.height(7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    summary.vratMarkers.take(3).forEach { m ->
+                        val c = when (m.type) {
+                            VratType.EKADASHI -> p.accent
+                            VratType.PURNIMA, VratType.FESTIVAL -> p.gold
+                            VratType.AMAVASYA -> p.neutral
+                            VratType.PRADOSH -> p.auspicious
+                            VratType.SANKASHTI -> p.vermilion
                         }
+                        Box(modifier = Modifier.size(5.dp).background(c, CircleShape))
                     }
                 }
             }

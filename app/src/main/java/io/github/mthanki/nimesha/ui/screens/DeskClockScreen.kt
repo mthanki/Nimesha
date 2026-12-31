@@ -3,6 +3,7 @@ package io.github.mthanki.nimesha.ui.screens
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.view.WindowManager
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,6 +57,8 @@ fun DeskClockScreen(
     val scale = prefs.panchang.timeScale
     val context = LocalContext.current
     val activity = context as? Activity
+
+    BackHandler(onBack = onClose)
 
     // Lock landscape + keep screen on + hide system bars while in Desk Clock
     DisposableEffect(Unit) {

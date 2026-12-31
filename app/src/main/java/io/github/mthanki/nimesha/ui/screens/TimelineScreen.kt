@@ -88,12 +88,12 @@ fun TimelineScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            PillChip("Muhurta (30)", selected = selectedTab == 0, onClick = { selectedTab = 0 })
-            PillChip("Choghadiya (16)", selected = selectedTab == 1, onClick = { selectedTab = 1 })
-            PillChip("Hora (24)", selected = selectedTab == 2, onClick = { selectedTab = 2 })
-            PillChip("Prahar (8)", selected = selectedTab == 3, onClick = { selectedTab = 3 })
+            PillChip("Muhurta", selected = selectedTab == 0, onClick = { selectedTab = 0 })
+            PillChip("Choghadiya", selected = selectedTab == 1, onClick = { selectedTab = 1 })
+            PillChip("Hora", selected = selectedTab == 2, onClick = { selectedTab = 2 })
+            PillChip("Prahar", selected = selectedTab == 3, onClick = { selectedTab = 3 })
         }
 
         Spacer(modifier = Modifier.height(10.dp))

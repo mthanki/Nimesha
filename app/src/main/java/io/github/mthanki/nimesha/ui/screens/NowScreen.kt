@@ -72,7 +72,7 @@ fun NowScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(p.background),
-        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 20.dp),
+        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Header row: Brand + City + quick Lang + Red Night + Desk Clock
@@ -208,23 +208,29 @@ fun NowScreen(
 
                     Spacer(modifier = Modifier.height(4.dp))
 
-                    val pulseInfo = if (scale == TimeScale.PURANIC) {
-                        "Vishnu Purana 1.3 · %.1f ms / Nimesha · %,d / 405,000".format(
-                            snapshot.puranicTime.avgNimeshaMs,
-                            snapshot.puranicTime.totalNimeshas
-                        )
+                    val pulsePrimary = if (scale == TimeScale.PURANIC) {
+                        "Vishnu Purana 1.3 · %.1f ms / Nimesha".format(snapshot.puranicTime.avgNimeshaMs)
                     } else {
-                        "Surya Siddhanta · %.0f ms / Vipala · %,d / 216,000".format(
-                            snapshot.siddhanticTime.ahoratraDurationMs / 216_000.0,
-                            snapshot.siddhanticTime.totalVipalas
-                        )
+                        "Surya Siddhanta · %.0f ms / Vipala".format(snapshot.siddhanticTime.ahoratraDurationMs / 216_000.0)
+                    }
+                    val pulseCounter = if (scale == TimeScale.PURANIC) {
+                        "%,d / 405,000 Nimeshas".format(snapshot.puranicTime.totalNimeshas)
+                    } else {
+                        "%,d / 216,000 Vipalas".format(snapshot.siddhanticTime.totalVipalas)
                     }
                     Text(
-                        text = pulseInfo,
+                        text = pulsePrimary,
                         color = p.textSecondary,
-                        fontSize = 10.5.sp,
+                        fontSize = 11.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = pulseCounter,
+                        color = p.textSecondary.copy(alpha = 0.85f),
+                        fontSize = 10.5.sp,
+                        fontFamily = FontFamily.Monospace,
+                        maxLines = 1
                     )
 
                     Spacer(modifier = Modifier.height(10.dp))
@@ -423,8 +429,12 @@ fun NowScreen(
                     value = "${VedicStrings.rashi(snapshot.solarRashiIndex, lang)} / ${VedicStrings.rashi(snapshot.lunarRashiIndex, lang)}"
                 )
                 KeyValueRow(
-                    label = "${VedicStrings.label("hora", lang)} · ${VedicStrings.label("prahar", lang)}",
-                    value = "${VedicStrings.hora(snapshot.currentHora.nameIndex, lang)} · ${VedicStrings.prahar(snapshot.currentPrahar.index, lang)}"
+                    label = VedicStrings.label("hora", lang),
+                    value = VedicStrings.hora(snapshot.currentHora.nameIndex, lang)
+                )
+                KeyValueRow(
+                    label = VedicStrings.label("prahar", lang),
+                    value = VedicStrings.prahar(snapshot.currentPrahar.index, lang)
                 )
             }
         }

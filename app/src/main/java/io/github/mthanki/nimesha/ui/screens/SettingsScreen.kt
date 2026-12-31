@@ -198,8 +198,14 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Language.entries.forEach { l ->
+                        val chipLabel = when (l) {
+                            Language.EN -> "EN · English"
+                            Language.HI -> "हिं · हिन्दी"
+                            Language.GU -> "गुज · ગુજરાતી"
+                            Language.SA -> "सं · संस्कृतम्"
+                        }
                         PillChip(
-                            text = "${l.badge} · ${l.name}",
+                            text = chipLabel,
                             selected = prefs.panchang.language == l,
                             onClick = { onSelectLanguage(l) }
                         )

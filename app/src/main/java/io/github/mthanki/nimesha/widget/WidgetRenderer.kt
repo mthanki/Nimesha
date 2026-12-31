@@ -12,18 +12,13 @@ import io.github.mthanki.nimesha.NimeshaApp
 import io.github.mthanki.nimesha.R
 import io.github.mthanki.nimesha.engine.PanchangEngine
 import io.github.mthanki.nimesha.engine.PanchangSettings
+import io.github.mthanki.nimesha.engine.PanchangSnapshot
+import io.github.mthanki.nimesha.engine.TimeFormat
 import io.github.mthanki.nimesha.engine.VedicStrings
 import kotlinx.coroutines.runBlocking
 import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 object WidgetRenderer {
-    private val TIME_FMT = DateTimeFormatter.ofPattern("HH:mm")
-
-    private fun formatLocal(instant: Instant, zone: ZoneId): String =
-        TIME_FMT.format(instant.atZone(zone))
-
     private fun launchIntent(context: Context): PendingIntent {
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -68,16 +63,17 @@ object WidgetRenderer {
 
     fun buildCompact(
         context: Context,
-        snap: io.github.mthanki.nimesha.engine.PanchangSnapshot,
+        snap: PanchangSnapshot,
         settings: PanchangSettings
     ): RemoteViews {
         val lang = settings.language
         val zone = settings.city.zoneId
+        val fmt = settings.clockFormat
         val maas = VedicStrings.maas(snap.displayMaasIndex(settings.maasSystem), snap.isAdhikMaas, lang)
         val tithiStr = VedicStrings.tithiShort(snap.tithi, lang)
         val muhurta = VedicStrings.muhurta(snap.currentMuhurta.nameIndex, lang)
         val chog = VedicStrings.choghadiya(snap.currentChoghadiya.nameIndex, lang)
-        val sunStr = "↑ ${formatLocal(snap.ahoratraSunrise, zone)}  ↓ ${formatLocal(snap.ahoratraSunset, zone)}"
+        val sunStr = "↑ ${TimeFormat.format(snap.ahoratraSunrise, zone, fmt)}  ↓ ${TimeFormat.format(snap.ahoratraSunset, zone, fmt)}"
 
         val remainingMs = (snap.nextWidgetBoundary.toEpochMilli() - snap.moment.toEpochMilli()).coerceAtLeast(1_000L)
         val base = SystemClock.elapsedRealtime() + remainingMs
@@ -95,26 +91,28 @@ object WidgetRenderer {
 
     fun buildFull(
         context: Context,
-        snap: io.github.mthanki.nimesha.engine.PanchangSnapshot,
+        snap: PanchangSnapshot,
         settings: PanchangSettings
     ): RemoteViews {
         val lang = settings.language
         val zone = settings.city.zoneId
+        val fmt = settings.clockFormat
         val vs = snap.displayVikramSamvat(settings.samvatSystem)
         val samvatsara = VedicStrings.samvatsara(snap.samvatsaraIndex, lang)
         val ayana = VedicStrings.ayana(snap.ayanaIndex, lang)
         val ritu = VedicStrings.ritu(snap.rituIndex, lang)
         val maas = VedicStrings.maas(snap.displayMaasIndex(settings.maasSystem), snap.isAdhikMaas, lang)
         val tithiStr = VedicStrings.tithiShort(snap.tithi, lang)
-        val tithiEnd = formatLocal(snap.tithi.end, zone)
+        val tithiEnd = TimeFormat.format(snap.tithi.end, zone, fmt)
         val vara = VedicStrings.vara(snap.varaIndex, lang)
         val nak = VedicStrings.nakshatra(snap.nakshatra.index, lang)
-        val nakEnd = formatLocal(snap.nakshatra.end, zone)
+        val nakEnd = TimeFormat.format(snap.nakshatra.end, zone, fmt)
+        val padaLbl = VedicStrings.label("pada_short", lang)
         val muhurta = VedicStrings.muhurta(snap.currentMuhurta.nameIndex, lang)
         val chog = VedicStrings.choghadiya(snap.currentChoghadiya.nameIndex, lang)
         val vedicPos = "${VedicStrings.label("kala", lang)} ${snap.puranicTime.kala} · ${VedicStrings.label("ghati", lang)} ${snap.siddhanticTime.ghati}"
-        val rahu = "${VedicStrings.label("rahu_kaal", lang)} ${formatLocal(snap.rahuKaal.start, zone)}–${formatLocal(snap.rahuKaal.end, zone)}"
-        val sunStr = "↑ ${formatLocal(snap.ahoratraSunrise, zone)}  ↓ ${formatLocal(snap.ahoratraSunset, zone)}"
+        val rahu = "${VedicStrings.label("rahu_kaal", lang)} ${TimeFormat.formatRange(snap.rahuKaal.start, snap.rahuKaal.end, zone, fmt)}"
+        val sunStr = "↑ ${TimeFormat.format(snap.ahoratraSunrise, zone, fmt)}  ↓ ${TimeFormat.format(snap.ahoratraSunset, zone, fmt)}"
         val until = VedicStrings.label("until", lang)
 
         val remainingMs = (snap.nextWidgetBoundary.toEpochMilli() - snap.moment.toEpochMilli()).coerceAtLeast(1_000L)
@@ -123,7 +121,7 @@ object WidgetRenderer {
         return RemoteViews(context.packageName, R.layout.widget_full).apply {
             setTextViewText(R.id.wf_samvat_line, "${VedicStrings.label("vs_short", lang)} $vs · $samvatsara · $ayana · $ritu")
             setTextViewText(R.id.wf_tithi_line, "$maas · $tithiStr · $until $tithiEnd")
-            setTextViewText(R.id.wf_vara_nak, "$vara · $nak (P${snap.nakshatra.pada}) · $until $nakEnd")
+            setTextViewText(R.id.wf_vara_nak, "$vara · $nak ($padaLbl${snap.nakshatra.pada}) · $until $nakEnd")
             setTextViewText(R.id.wf_muhurta_chog, "$muhurta · $chog")
             setTextViewText(R.id.wf_vedic_pos, vedicPos)
             setTextViewText(R.id.wf_rahu, rahu)

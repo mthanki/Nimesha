@@ -71,6 +71,7 @@ fun CalendarScreen(
 ) {
     val p = LocalNimeshaPalette.current
     val lang = prefs.panchang.language
+    val fmt = prefs.panchang.clockFormat
     val zone = prefs.panchang.city.zoneId
     val today = LocalDate.now(zone)
 
@@ -197,16 +198,16 @@ fun CalendarScreen(
                     KeyValueRow(
                         label = VedicStrings.label("tithi", lang),
                         value = VedicStrings.tithiShort(selectedSummary.tithi, lang),
-                        sub = "${VedicStrings.label("until", lang)} ${formatTime(selectedSummary.tithi.end, zone)}"
+                        sub = "${VedicStrings.label("until", lang)} ${formatTime(selectedSummary.tithi.end, zone, fmt)}"
                     )
                     KeyValueRow(
                         label = VedicStrings.label("nakshatra", lang),
-                        value = "${VedicStrings.nakshatra(selectedSummary.nakshatra.index, lang)} (P${selectedSummary.nakshatra.pada})",
-                        sub = "${VedicStrings.label("until", lang)} ${formatTime(selectedSummary.nakshatra.end, zone)}"
+                        value = "${VedicStrings.nakshatra(selectedSummary.nakshatra.index, lang)} (${VedicStrings.label("pada", lang)} ${selectedSummary.nakshatra.pada})",
+                        sub = "${VedicStrings.label("until", lang)} ${formatTime(selectedSummary.nakshatra.end, zone, fmt)}"
                     )
                     KeyValueRow(
                         label = "${VedicStrings.label("sunrise", lang)} / ${VedicStrings.label("sunset", lang)}",
-                        value = "${formatTime(selectedSummary.sunrise, zone)} / ${formatTime(selectedSummary.sunset, zone)}"
+                        value = "${formatTime(selectedSummary.sunrise, zone, fmt)} / ${formatTime(selectedSummary.sunset, zone, fmt)}"
                     )
                     if (selectedSummary.vratMarkers.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(8.dp))

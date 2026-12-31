@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.mthanki.nimesha.engine.City
 import io.github.mthanki.nimesha.engine.CityCatalog
+import io.github.mthanki.nimesha.engine.ClockFormat
 import io.github.mthanki.nimesha.engine.EkadashiTradition
 import io.github.mthanki.nimesha.engine.Language
 import io.github.mthanki.nimesha.engine.MaasSystem
@@ -39,6 +40,7 @@ class PreferencesRepository(private val context: Context) {
         val EKADASHI_TRADITION = stringPreferencesKey("ekadashi_tradition")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val RED_NIGHT_MODE = booleanPreferencesKey("red_night_mode")
+        val CLOCK_FORMAT = stringPreferencesKey("clock_format")
     }
 
     val preferencesFlow: Flow<UserPreferences> = context.nimeshaDataStore.data.map { prefs ->
@@ -53,7 +55,9 @@ class PreferencesRepository(private val context: Context) {
                 samvatSystem = runCatching { SamvatSystem.valueOf(prefs[Keys.SAMVAT_SYSTEM] ?: "") }
                     .getOrDefault(SamvatSystem.KARTIKADI),
                 ekadashiTradition = runCatching { EkadashiTradition.valueOf(prefs[Keys.EKADASHI_TRADITION] ?: "") }
-                    .getOrDefault(EkadashiTradition.SMARTA)
+                    .getOrDefault(EkadashiTradition.SMARTA),
+                clockFormat = runCatching { ClockFormat.valueOf(prefs[Keys.CLOCK_FORMAT] ?: "") }
+                    .getOrDefault(ClockFormat.HOUR_12)
             ),
             themeMode = runCatching { ThemeMode.valueOf(prefs[Keys.THEME_MODE] ?: "") }
                 .getOrDefault(ThemeMode.DARK),
@@ -93,5 +97,9 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setRedNightMode(enabled: Boolean) {
         context.nimeshaDataStore.edit { it[Keys.RED_NIGHT_MODE] = enabled }
+    }
+
+    suspend fun setClockFormat(format: ClockFormat) {
+        context.nimeshaDataStore.edit { it[Keys.CLOCK_FORMAT] = format.name }
     }
 }

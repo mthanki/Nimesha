@@ -8,6 +8,7 @@ import io.github.mthanki.nimesha.data.ThemeMode
 import io.github.mthanki.nimesha.data.UserPreferences
 import io.github.mthanki.nimesha.engine.CalendarDaySummary
 import io.github.mthanki.nimesha.engine.City
+import io.github.mthanki.nimesha.engine.ClockFormat
 import io.github.mthanki.nimesha.engine.EkadashiTradition
 import io.github.mthanki.nimesha.engine.Language
 import io.github.mthanki.nimesha.engine.MaasSystem
@@ -166,6 +167,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setMaasSystem(system: MaasSystem) = updateAndRefreshWidgets { repo.setMaasSystem(system) }
     fun setSamvatSystem(system: SamvatSystem) = updateAndRefreshWidgets { repo.setSamvatSystem(system) }
     fun setEkadashiTradition(tradition: EkadashiTradition) = updateAndRefreshWidgets { repo.setEkadashiTradition(tradition) }
+    fun setClockFormat(format: ClockFormat) = updateAndRefreshWidgets { repo.setClockFormat(format) }
     fun setThemeMode(mode: ThemeMode) = viewModelScope.launch { repo.setThemeMode(mode) }
     fun setRedNightMode(enabled: Boolean) = viewModelScope.launch { repo.setRedNightMode(enabled) }
 

@@ -41,6 +41,7 @@ import io.github.mthanki.nimesha.data.ThemeMode
 import io.github.mthanki.nimesha.data.UserPreferences
 import io.github.mthanki.nimesha.engine.City
 import io.github.mthanki.nimesha.engine.CityCatalog
+import io.github.mthanki.nimesha.engine.ClockFormat
 import io.github.mthanki.nimesha.engine.EkadashiTradition
 import io.github.mthanki.nimesha.engine.Language
 import io.github.mthanki.nimesha.engine.MaasSystem
@@ -63,9 +64,11 @@ fun SettingsScreen(
     onSelectMaas: (MaasSystem) -> Unit,
     onSelectSamvat: (SamvatSystem) -> Unit,
     onSelectEkadashi: (EkadashiTradition) -> Unit,
+    onSelectClockFormat: (ClockFormat) -> Unit,
     onSelectTheme: (ThemeMode) -> Unit,
     onToggleRedNight: (Boolean) -> Unit,
-    onRefreshWidgets: () -> Unit
+    onRefreshWidgets: () -> Unit,
+    onOpenGuide: () -> Unit
 ) {
     val p = LocalNimeshaPalette.current
     val context = LocalContext.current
@@ -227,6 +230,27 @@ fun SettingsScreen(
                         onClick = { onSelectScale(TimeScale.SIDDHANTIC) }
                     )
                 }
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(VedicStrings.label("time_format", lang), color = p.textSecondary, fontSize = 11.sp)
+                Spacer(modifier = Modifier.height(4.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PillChip(
+                        text = VedicStrings.label("time_12h", lang),
+                        selected = prefs.panchang.clockFormat == ClockFormat.HOUR_12,
+                        onClick = { onSelectClockFormat(ClockFormat.HOUR_12) }
+                    )
+                    PillChip(
+                        text = VedicStrings.label("time_24h", lang),
+                        selected = prefs.panchang.clockFormat == ClockFormat.HOUR_24,
+                        onClick = { onSelectClockFormat(ClockFormat.HOUR_24) }
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                PillChip(
+                    text = "${VedicStrings.label("guide", lang)} · ${VedicStrings.label("guide_subtitle", lang)}",
+                    selected = false,
+                    onClick = onOpenGuide
+                )
             }
         }
 

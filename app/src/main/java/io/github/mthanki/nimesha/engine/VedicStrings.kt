@@ -292,9 +292,20 @@ object VedicStrings {
         "रुधिरोद्गारी", "रक्ताक्षी", "क्रोधन", "अक्षय"
     )
 
+    private val SAMVATSARA_GU = arrayOf(
+        "પ્રભવ", "વિભવ", "શુક્લ", "પ્રમોદ", "પ્રજાપતિ", "અંગિરસ", "શ્રીમુખ", "ભાવ",
+        "યુવા", "ધાતા", "ઈશ્વર", "બહુધાન્ય", "પ્રમાથી", "વિક્રમ", "વૃષ", "ચિત્રભાનુ",
+        "સ્વભાનુ", "તારણ", "પાર્થિવ", "વ્યય", "સર્વજિત", "સર્વધારી", "વિરોધી", "વિકૃત",
+        "ખર", "નંદન", "વિજય", "જય", "મન્મથ", "દુર્મુખી", "હેવિલંબી", "વિલંબી",
+        "વિકારી", "શાર્વરી", "પ્લવ", "શુભકૃત", "શોભકૃત", "ક્રોધી", "વિશ્વાવસુ", "પરાભવ",
+        "પ્લવંગ", "કીલક", "સૌમ્ય", "સાધારણ", "વિરોધિકૃત", "પરિધાવી", "પ્રમાદીચ", "આનંદ",
+        "રાક્ષસ", "નલ", "પિંગલ", "કાલયુક્તિ", "સિદ્ધાર્થી", "રૌદ્ર", "દુર્મતિ", "દુંદુભિ",
+        "રુધિરોદ્ગારી", "રક્તાક્ષી", "ક્રોધન", "અક્ષય"
+    )
+
     fun samvatsara(index: Int, lang: Language): String {
         val i = ((index % 60) + 60) % 60
-        return pick(lang, SAMVATSARA_EN[i], SAMVATSARA_HI[i], SAMVATSARA_HI[i], SAMVATSARA_HI[i])
+        return pick(lang, SAMVATSARA_EN[i], SAMVATSARA_HI[i], SAMVATSARA_GU[i], SAMVATSARA_HI[i])
     }
 
     // 12 Rashis
@@ -427,6 +438,15 @@ object VedicStrings {
         "switch_nimesha" -> pick(lang, "Switch to Nimesha", "निमेष देखें", "નિમેષ જુઓ", "निमेषं पश्य")
         "exit" -> pick(lang, "Exit", "बाहर", "બહાર", "निर्गच्छ")
         "pre_sunrise_prefix" -> pick(lang, "Pre-sunrise: Vara stays on", "सूर्योदय पूर्व: वार", "સૂર્યોદય પહેલા: વાર", "सूर्योदयात् पूर्वम्:")
+        "pada_short" -> pick(lang, "P", "पा.", "ચ.", "पा.")
+        "guide" -> pick(lang, "Guide", "मार्गदर्शिका", "માર્ગદર્શિકા", "मार्गदर्शिका")
+        "guide_subtitle" -> pick(lang, "Plain-language explanations of every term", "हर शब्द की सरल व्याख्या", "દરેક શબ્દની સરળ સમજ", "प्रत्येकपदस्य सरलव्याख्या")
+        "view_full_guide" -> pick(lang, "Open full guide", "पूरी मार्गदर्शिका खोलें", "સંપૂર્ણ માર્ગદર્શિકા ખોલો", "पूर्णमार्गदर्शिका")
+        "all" -> pick(lang, "All", "सभी", "બધા", "सर्वम्")
+        "time_format" -> pick(lang, "Clock Format", "समय प्रारूप", "સમય ફોર્મેટ", "कालप्रारूपम्")
+        "time_12h" -> pick(lang, "12-hour (AM/PM)", "१२ घंटे (AM/PM)", "૧૨ કલાક (AM/PM)", "१२-होरा (AM/PM)")
+        "time_24h" -> pick(lang, "24-hour", "२४ घंटे", "૨૪ કલાક", "२४-होरा")
+        "close" -> pick(lang, "Close", "बंद करें", "બંધ કરો", "पिदधातु")
         else -> key
     }
 

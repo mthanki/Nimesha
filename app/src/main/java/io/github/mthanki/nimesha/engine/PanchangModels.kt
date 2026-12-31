@@ -54,7 +54,8 @@ data class PanchangSettings(
     val timeScale: TimeScale = TimeScale.PURANIC,
     val maasSystem: MaasSystem = MaasSystem.AMANTA,
     val samvatSystem: SamvatSystem = SamvatSystem.KARTIKADI,
-    val ekadashiTradition: EkadashiTradition = EkadashiTradition.SMARTA
+    val ekadashiTradition: EkadashiTradition = EkadashiTradition.SMARTA,
+    val clockFormat: ClockFormat = ClockFormat.HOUR_12
 )
 
 data class SpanElement(

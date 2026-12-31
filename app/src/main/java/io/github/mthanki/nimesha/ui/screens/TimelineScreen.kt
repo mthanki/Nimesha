@@ -39,6 +39,7 @@ import io.github.mthanki.nimesha.engine.NamedInterval
 import io.github.mthanki.nimesha.engine.PanchangSnapshot
 import io.github.mthanki.nimesha.engine.VedicStrings
 import io.github.mthanki.nimesha.ui.components.PillChip
+import io.github.mthanki.nimesha.ui.components.formatRange
 import io.github.mthanki.nimesha.ui.components.formatTime
 import io.github.mthanki.nimesha.ui.components.qualityColor
 import io.github.mthanki.nimesha.ui.theme.LocalNimeshaPalette
@@ -50,6 +51,7 @@ fun TimelineScreen(
 ) {
     val p = LocalNimeshaPalette.current
     val lang = prefs.panchang.language
+    val fmt = prefs.panchang.clockFormat
     val zone = snapshot.city.zoneId
     var selectedTab by remember { mutableIntStateOf(0) }
 
@@ -105,11 +107,11 @@ fun TimelineScreen(
         ) {
             item {
                 Text(
-                    text = "${VedicStrings.label("day", lang).uppercase()} · ↑ ${formatTime(snapshot.ahoratraSunrise, zone)} – ↓ ${formatTime(snapshot.ahoratraSunset, zone)}",
+                    text = "${VedicStrings.label("day", lang).uppercase()} · ↑ ${formatTime(snapshot.ahoratraSunrise, zone, fmt)} – ↓ ${formatTime(snapshot.ahoratraSunset, zone, fmt)}",
                     color = p.gold,
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.8.sp,
+                    letterSpacing = 0.6.sp,
                     modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
                 )
             }
@@ -118,11 +120,11 @@ fun TimelineScreen(
             }
             item {
                 Text(
-                    text = "${VedicStrings.label("night", lang).uppercase()} · ↓ ${formatTime(snapshot.ahoratraSunset, zone)} – ↑ ${formatTime(snapshot.nextSunrise, zone)}",
+                    text = "${VedicStrings.label("night", lang).uppercase()} · ↓ ${formatTime(snapshot.ahoratraSunset, zone, fmt)} – ↑ ${formatTime(snapshot.nextSunrise, zone, fmt)}",
                     color = p.accent,
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.8.sp,
+                    letterSpacing = 0.6.sp,
                     modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)
                 )
             }
@@ -142,6 +144,7 @@ private fun TimelineRow(
 ) {
     val p = LocalNimeshaPalette.current
     val lang = prefs.panchang.language
+    val fmt = prefs.panchang.clockFormat
     val zone = snapshot.city.zoneId
     val isNow = !snapshot.moment.isBefore(item.start) && snapshot.moment.isBefore(item.end)
     val qColor = when (tab) {
@@ -201,9 +204,9 @@ private fun TimelineRow(
                 }
             }
             Text(
-                text = "${formatTime(item.start, zone)} – ${formatTime(item.end, zone)}",
+                text = formatRange(item.start, item.end, zone, prefs.panchang.clockFormat),
                 color = if (isNow) p.textPrimary else p.textSecondary,
-                fontSize = 11.5.sp,
+                fontSize = 11.sp,
                 fontFamily = FontFamily.Monospace,
                 maxLines = 1
             )

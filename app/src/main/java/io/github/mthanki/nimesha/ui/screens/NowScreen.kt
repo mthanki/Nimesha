@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.ScreenRotation
 import androidx.compose.material3.HorizontalDivider
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.mthanki.nimesha.data.UserPreferences
 import io.github.mthanki.nimesha.engine.EkadashiTradition
+import io.github.mthanki.nimesha.engine.GuideTopic
 import io.github.mthanki.nimesha.engine.MaasSystem
 import io.github.mthanki.nimesha.engine.PanchangSnapshot
 import io.github.mthanki.nimesha.engine.SamvatSystem
@@ -49,6 +51,7 @@ import io.github.mthanki.nimesha.ui.components.NimeshaClockDial
 import io.github.mthanki.nimesha.ui.components.PillChip
 import io.github.mthanki.nimesha.ui.components.SectionHeader
 import io.github.mthanki.nimesha.ui.components.formatDurationShort
+import io.github.mthanki.nimesha.ui.components.formatRange
 import io.github.mthanki.nimesha.ui.components.formatTime
 import io.github.mthanki.nimesha.ui.components.qualityColor
 import io.github.mthanki.nimesha.ui.theme.LocalNimeshaPalette
@@ -61,11 +64,13 @@ fun NowScreen(
     onCycleLanguage: () -> Unit,
     onOpenCityPicker: () -> Unit,
     onOpenDeskClock: () -> Unit,
-    onToggleRedNight: () -> Unit
+    onToggleRedNight: () -> Unit,
+    onOpenGuide: (GuideTopic?) -> Unit
 ) {
     val p = LocalNimeshaPalette.current
     val lang = prefs.panchang.language
     val scale = prefs.panchang.timeScale
+    val fmt = prefs.panchang.clockFormat
     val zone = snapshot.city.zoneId
 
     LazyColumn(
@@ -75,7 +80,7 @@ fun NowScreen(
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Header row: Brand + City + quick Lang + Red Night + Desk Clock
+        // Header row: Brand + City + quick Lang + Guide (?) + Red Night + Desk Clock
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -114,7 +119,7 @@ fun NowScreen(
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     PillChip(
                         text = lang.badge,
@@ -122,32 +127,43 @@ fun NowScreen(
                         onClick = onCycleLanguage
                     )
                     IconButton(
+                        onClick = { onOpenGuide(null) },
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.HelpOutline,
+                            contentDescription = VedicStrings.label("guide", lang),
+                            tint = p.textSecondary,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                    IconButton(
                         onClick = onToggleRedNight,
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(34.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Bedtime,
                             contentDescription = "Red Night Mode",
                             tint = if (prefs.redNightMode) p.accent else p.textSecondary,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                     IconButton(
                         onClick = onOpenDeskClock,
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(34.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.ScreenRotation,
                             contentDescription = "Desk Clock",
                             tint = p.accent,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                 }
             }
         }
 
-        // Hero Clock Card
+        // Pure Vedic Hero Clock Card
         item {
             NimeshaCard(accentBorder = true) {
                 Column(
@@ -203,7 +219,13 @@ fun NowScreen(
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.clickable {
+                            onOpenGuide(
+                                if (scale == TimeScale.PURANIC) GuideTopic.TIME_PURANIC
+                                else GuideTopic.TIME_SIDDHANTIC
+                            )
+                        }
                     )
 
                     Spacer(modifier = Modifier.height(4.dp))
@@ -218,46 +240,61 @@ fun NowScreen(
                     } else {
                         "%,d / 216,000 ${VedicStrings.label("vipalas_unit", lang)}".format(snapshot.siddhanticTime.totalVipalas)
                     }
-                    Text(
-                        text = pulsePrimary,
-                        color = p.textSecondary,
-                        fontSize = 11.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = pulseCounter,
-                        color = p.textSecondary.copy(alpha = 0.85f),
-                        fontSize = 10.5.sp,
-                        fontFamily = FontFamily.Monospace,
-                        maxLines = 1
-                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.clickable {
+                            onOpenGuide(
+                                if (scale == TimeScale.PURANIC) GuideTopic.TIME_PURANIC
+                                else GuideTopic.TIME_SIDDHANTIC
+                            )
+                        }
+                    ) {
+                        Text(
+                            text = pulsePrimary,
+                            color = p.textSecondary,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = pulseCounter,
+                            color = p.textSecondary.copy(alpha = 0.85f),
+                            fontSize = 10.5.sp,
+                            fontFamily = FontFamily.Monospace,
+                            maxLines = 1
+                        )
+                    }
 
                     Spacer(modifier = Modifier.height(10.dp))
                     HorizontalDivider(color = p.border)
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpenGuide(GuideTopic.VARA_SUNRISE) },
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "↑ ${VedicStrings.label("sunrise", lang)} ${formatTime(snapshot.ahoratraSunrise, zone)}",
+                            text = "↑ ${formatTime(snapshot.ahoratraSunrise, zone, fmt)}",
                             color = p.gold,
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1
                         )
                         Text(
                             text = if (snapshot.isDaytime) VedicStrings.label("day", lang) else VedicStrings.label("night", lang),
                             color = p.textSecondary,
-                            fontSize = 11.sp
+                            fontSize = 11.sp,
+                            maxLines = 1
                         )
                         Text(
-                            text = "↓ ${VedicStrings.label("sunset", lang)} ${formatTime(snapshot.ahoratraSunset, zone)}",
+                            text = "↓ ${formatTime(snapshot.ahoratraSunset, zone, fmt)}",
                             color = p.vermilion,
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1
                         )
                     }
 
@@ -274,14 +311,16 @@ fun NowScreen(
             }
         }
 
-        // Active Muhurta & Choghadiya compact duo
+        // Active Muhurta & Choghadiya compact duo (tap to explain!)
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Surface(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onOpenGuide(GuideTopic.MUHURTA) },
                     shape = RoundedCornerShape(16.dp),
                     color = p.surface,
                     border = BorderStroke(1.dp, p.border)
@@ -304,18 +343,27 @@ fun NowScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "${formatTime(snapshot.currentMuhurta.start, zone)}–${formatTime(snapshot.currentMuhurta.end, zone)} · ${formatDurationShort(snapshot.moment, snapshot.currentMuhurta.end)}",
+                            text = "${formatRange(snapshot.currentMuhurta.start, snapshot.currentMuhurta.end, zone, fmt)}",
                             color = p.textSecondary,
                             fontSize = 10.5.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = formatDurationShort(snapshot.moment, snapshot.currentMuhurta.end),
+                            color = p.accent.copy(alpha = 0.9f),
+                            fontSize = 10.5.sp,
+                            fontFamily = FontFamily.Monospace,
+                            maxLines = 1
                         )
                     }
                 }
 
                 val cColor = qualityColor(snapshot.currentChoghadiya.quality)
                 Surface(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onOpenGuide(GuideTopic.CHOGHADIYA) },
                     shape = RoundedCornerShape(16.dp),
                     color = p.surface,
                     border = BorderStroke(1.dp, cColor.copy(alpha = 0.5f))
@@ -348,11 +396,18 @@ fun NowScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "${formatTime(snapshot.currentChoghadiya.start, zone)}–${formatTime(snapshot.currentChoghadiya.end, zone)} · ${formatDurationShort(snapshot.moment, snapshot.currentChoghadiya.end)}",
+                            text = "${formatRange(snapshot.currentChoghadiya.start, snapshot.currentChoghadiya.end, zone, fmt)}",
                             color = p.textSecondary,
                             fontSize = 10.5.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = formatDurationShort(snapshot.moment, snapshot.currentChoghadiya.end),
+                            color = cColor.copy(alpha = 0.9f),
+                            fontSize = 10.5.sp,
+                            fontFamily = FontFamily.Monospace,
+                            maxLines = 1
                         )
                     }
                 }
@@ -374,7 +429,8 @@ fun NowScreen(
             NimeshaCard {
                 SectionHeader(
                     title = VedicStrings.label("era_header", lang),
-                    trailing = "$samvatLabel · $maasLabel"
+                    trailing = "$samvatLabel · $maasLabel",
+                    onHelpClick = { onOpenGuide(GuideTopic.SAMVAT) }
                 )
                 val maasName = VedicStrings.maas(
                     snapshot.displayMaasIndex(prefs.panchang.maasSystem),
@@ -384,21 +440,25 @@ fun NowScreen(
                 KeyValueRow(
                     label = VedicStrings.label("vikram_samvat", lang),
                     value = "${snapshot.displayVikramSamvat(prefs.panchang.samvatSystem)}",
-                    sub = VedicStrings.samvatsara(snapshot.samvatsaraIndex, lang)
+                    sub = VedicStrings.samvatsara(snapshot.samvatsaraIndex, lang),
+                    onClick = { onOpenGuide(GuideTopic.SAMVATSARA) }
                 )
                 KeyValueRow(
                     label = VedicStrings.label("shaka_samvat", lang),
-                    value = "${snapshot.shakaSamvat}"
+                    value = "${snapshot.shakaSamvat}",
+                    onClick = { onOpenGuide(GuideTopic.SAMVAT) }
                 )
                 KeyValueRow(
                     label = VedicStrings.label("maas", lang),
                     value = maasName,
                     valueColor = if (snapshot.isAdhikMaas) p.gold else p.textPrimary,
-                    sub = VedicStrings.paksha(snapshot.tithi.paksha, lang)
+                    sub = VedicStrings.paksha(snapshot.tithi.paksha, lang),
+                    onClick = { onOpenGuide(if (snapshot.isAdhikMaas) GuideTopic.ADHIK_MAAS else GuideTopic.MAAS) }
                 )
                 KeyValueRow(
                     label = "${VedicStrings.label("ayana", lang)} · ${VedicStrings.label("ritu", lang)}",
-                    value = "${VedicStrings.ayana(snapshot.ayanaIndex, lang)} · ${VedicStrings.ritu(snapshot.rituIndex, lang)}"
+                    value = "${VedicStrings.ayana(snapshot.ayanaIndex, lang)} · ${VedicStrings.ritu(snapshot.rituIndex, lang)}",
+                    onClick = { onOpenGuide(GuideTopic.AYANA_RITU) }
                 )
             }
         }
@@ -407,30 +467,39 @@ fun NowScreen(
         item {
             val until = VedicStrings.label("until", lang)
             NimeshaCard {
-                SectionHeader(title = VedicStrings.label("panchang", lang), trailing = snapshot.vedicDate.toString())
+                SectionHeader(
+                    title = VedicStrings.label("panchang", lang),
+                    trailing = snapshot.vedicDate.toString(),
+                    onHelpClick = { onOpenGuide(GuideTopic.TITHI) }
+                )
                 KeyValueRow(
                     label = VedicStrings.label("tithi", lang),
                     value = VedicStrings.tithiShort(snapshot.tithi, lang),
-                    sub = "$until ${formatTime(snapshot.tithi.end, zone)}"
+                    sub = "$until ${formatTime(snapshot.tithi.end, zone, fmt)}",
+                    onClick = { onOpenGuide(GuideTopic.TITHI) }
                 )
                 KeyValueRow(
                     label = VedicStrings.label("vara", lang),
-                    value = VedicStrings.vara(snapshot.varaIndex, lang)
+                    value = VedicStrings.vara(snapshot.varaIndex, lang),
+                    onClick = { onOpenGuide(GuideTopic.VARA_SUNRISE) }
                 )
                 KeyValueRow(
                     label = VedicStrings.label("nakshatra", lang),
                     value = "${VedicStrings.nakshatra(snapshot.nakshatra.index, lang)} (${VedicStrings.label("pada", lang)} ${snapshot.nakshatra.pada})",
-                    sub = "$until ${formatTime(snapshot.nakshatra.end, zone)}"
+                    sub = "$until ${formatTime(snapshot.nakshatra.end, zone, fmt)}",
+                    onClick = { onOpenGuide(GuideTopic.NAKSHATRA) }
                 )
                 KeyValueRow(
                     label = VedicStrings.label("yoga", lang),
                     value = VedicStrings.yoga(snapshot.yogaIndex, lang),
-                    sub = "$until ${formatTime(snapshot.yogaEnd, zone)}"
+                    sub = "$until ${formatTime(snapshot.yogaEnd, zone, fmt)}",
+                    onClick = { onOpenGuide(GuideTopic.YOGA_KARANA) }
                 )
                 KeyValueRow(
                     label = VedicStrings.label("karana", lang),
                     value = VedicStrings.karana(snapshot.karanaNameIndex, lang),
-                    sub = "$until ${formatTime(snapshot.karanaEnd, zone)}"
+                    sub = "$until ${formatTime(snapshot.karanaEnd, zone, fmt)}",
+                    onClick = { onOpenGuide(GuideTopic.YOGA_KARANA) }
                 )
                 KeyValueRow(
                     label = VedicStrings.label("rashi_sun_moon", lang),
@@ -438,11 +507,13 @@ fun NowScreen(
                 )
                 KeyValueRow(
                     label = VedicStrings.label("hora", lang),
-                    value = VedicStrings.hora(snapshot.currentHora.nameIndex, lang)
+                    value = VedicStrings.hora(snapshot.currentHora.nameIndex, lang),
+                    onClick = { onOpenGuide(GuideTopic.HORA_PRAHAR) }
                 )
                 KeyValueRow(
                     label = VedicStrings.label("prahar", lang),
-                    value = VedicStrings.prahar(snapshot.currentPrahar.index, lang)
+                    value = VedicStrings.prahar(snapshot.currentPrahar.index, lang),
+                    onClick = { onOpenGuide(GuideTopic.HORA_PRAHAR) }
                 )
             }
         }
@@ -450,34 +521,42 @@ fun NowScreen(
         // Sacred & Caution Windows
         item {
             NimeshaCard {
-                SectionHeader(title = VedicStrings.label("sacred_windows", lang))
+                SectionHeader(
+                    title = VedicStrings.label("sacred_windows", lang),
+                    onHelpClick = { onOpenGuide(GuideTopic.CAUTION_KAALS) }
+                )
                 KeyValueRow(
                     label = VedicStrings.label("brahma_muhurta", lang),
-                    value = "${formatTime(snapshot.brahmaMuhurta.start, zone)}–${formatTime(snapshot.brahmaMuhurta.end, zone)}",
+                    value = formatRange(snapshot.brahmaMuhurta.start, snapshot.brahmaMuhurta.end, zone, fmt),
                     valueColor = p.auspicious,
-                    dotColor = p.auspicious
+                    dotColor = p.auspicious,
+                    onClick = { onOpenGuide(GuideTopic.BRAHMA_ABHIJIT) }
                 )
                 KeyValueRow(
                     label = VedicStrings.label("abhijit_muhurta", lang),
-                    value = "${formatTime(snapshot.abhijitMuhurta.start, zone)}–${formatTime(snapshot.abhijitMuhurta.end, zone)}",
+                    value = formatRange(snapshot.abhijitMuhurta.start, snapshot.abhijitMuhurta.end, zone, fmt),
                     valueColor = p.gold,
-                    dotColor = p.gold
+                    dotColor = p.gold,
+                    onClick = { onOpenGuide(GuideTopic.BRAHMA_ABHIJIT) }
                 )
                 KeyValueRow(
                     label = VedicStrings.label("rahu_kaal", lang),
-                    value = "${formatTime(snapshot.rahuKaal.start, zone)}–${formatTime(snapshot.rahuKaal.end, zone)}",
+                    value = formatRange(snapshot.rahuKaal.start, snapshot.rahuKaal.end, zone, fmt),
                     valueColor = p.caution,
-                    dotColor = p.caution
+                    dotColor = p.caution,
+                    onClick = { onOpenGuide(GuideTopic.CAUTION_KAALS) }
                 )
                 KeyValueRow(
                     label = VedicStrings.label("yamaganda", lang),
-                    value = "${formatTime(snapshot.yamaganda.start, zone)}–${formatTime(snapshot.yamaganda.end, zone)}",
-                    dotColor = p.caution.copy(alpha = 0.7f)
+                    value = formatRange(snapshot.yamaganda.start, snapshot.yamaganda.end, zone, fmt),
+                    dotColor = p.caution.copy(alpha = 0.7f),
+                    onClick = { onOpenGuide(GuideTopic.CAUTION_KAALS) }
                 )
                 KeyValueRow(
                     label = VedicStrings.label("gulika", lang),
-                    value = "${formatTime(snapshot.gulika.start, zone)}–${formatTime(snapshot.gulika.end, zone)}",
-                    dotColor = p.neutral
+                    value = formatRange(snapshot.gulika.start, snapshot.gulika.end, zone, fmt),
+                    dotColor = p.neutral,
+                    onClick = { onOpenGuide(GuideTopic.CAUTION_KAALS) }
                 )
             }
         }
@@ -490,7 +569,11 @@ fun NowScreen(
                 VedicStrings.label("vaishnava", lang)
             }
             NimeshaCard {
-                SectionHeader(title = VedicStrings.label("vrat_today", lang), trailing = trad)
+                SectionHeader(
+                    title = VedicStrings.label("vrat_today", lang),
+                    trailing = trad,
+                    onHelpClick = { onOpenGuide(GuideTopic.EKADASHI) }
+                )
                 if (snapshot.vratMarkers.isEmpty()) {
                     Text(
                         text = VedicStrings.label("no_vrat", lang),
@@ -543,7 +626,10 @@ fun NowScreen(
         // Honest Widget Battery Note
         item {
             NimeshaCard {
-                SectionHeader(title = VedicStrings.label("widget_note_title", lang))
+                SectionHeader(
+                    title = VedicStrings.label("widget_note_title", lang),
+                    onHelpClick = { onOpenGuide(GuideTopic.WIDGET_BATTERY) }
+                )
                 Text(
                     text = VedicStrings.label("widget_note_body", lang),
                     color = p.textSecondary,

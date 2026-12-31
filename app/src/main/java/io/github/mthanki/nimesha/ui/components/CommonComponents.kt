@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.HelpOutline
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,15 +30,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.mthanki.nimesha.engine.ChoghadiyaQuality
+import io.github.mthanki.nimesha.engine.ClockFormat
+import io.github.mthanki.nimesha.engine.TimeFormat
 import io.github.mthanki.nimesha.ui.theme.LocalNimeshaPalette
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
-private val HH_MM = DateTimeFormatter.ofPattern("HH:mm")
+fun formatTime(instant: Instant, zone: ZoneId, format: ClockFormat = ClockFormat.HOUR_12): String =
+    TimeFormat.format(instant, zone, format)
 
-fun formatTime(instant: Instant, zone: ZoneId): String =
-    HH_MM.format(instant.atZone(zone))
+fun formatTimeWithSeconds(instant: Instant, zone: ZoneId, format: ClockFormat = ClockFormat.HOUR_12): String =
+    TimeFormat.formatWithSeconds(instant, zone, format)
+
+fun formatRange(start: Instant, end: Instant, zone: ZoneId, format: ClockFormat = ClockFormat.HOUR_12): String =
+    TimeFormat.formatRange(start, end, zone, format)
 
 fun formatDurationShort(from: Instant, to: Instant): String {
     val sec = ((to.toEpochMilli() - from.toEpochMilli()) / 1000L).coerceAtLeast(0L)
@@ -83,6 +91,7 @@ fun NimeshaCard(
 fun SectionHeader(
     title: String,
     trailing: String? = null,
+    onHelpClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val p = LocalNimeshaPalette.current
@@ -93,21 +102,39 @@ fun SectionHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(
-            text = title.uppercase(),
-            color = p.accent,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 0.9.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .weight(1f)
+                .let { if (onHelpClick != null) it.clickable(onClick = onHelpClick) else it }
+        ) {
+            Text(
+                text = title.uppercase(),
+                color = p.accent,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.85.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (onHelpClick != null) {
+                Spacer(modifier = Modifier.width(5.dp))
+                Icon(
+                    imageVector = Icons.Outlined.HelpOutline,
+                    contentDescription = "Explain $title",
+                    tint = p.textSecondary.copy(alpha = 0.72f),
+                    modifier = Modifier.size(13.dp)
+                )
+            }
+        }
         if (trailing != null) {
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = trailing,
                 color = p.textSecondary,
-                fontSize = 11.sp,
-                maxLines = 1
+                fontSize = 10.5.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -153,12 +180,14 @@ fun KeyValueRow(
     value: String,
     sub: String? = null,
     valueColor: Color? = null,
-    dotColor: Color? = null
+    dotColor: Color? = null,
+    onClick: (() -> Unit)? = null
 ) {
     val p = LocalNimeshaPalette.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .let { if (onClick != null) it.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick) else it }
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween

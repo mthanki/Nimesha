@@ -18,12 +18,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
+import io.github.mthanki.nimesha.engine.GuideTopic
 import io.github.mthanki.nimesha.engine.VedicStrings
+import io.github.mthanki.nimesha.ui.components.GuideBottomSheet
 import io.github.mthanki.nimesha.ui.screens.CalendarScreen
 import io.github.mthanki.nimesha.ui.screens.DeskClockScreen
 import io.github.mthanki.nimesha.ui.screens.NowScreen
@@ -44,6 +47,8 @@ fun NimeshaRoot(viewModel: MainViewModel) {
     val p = LocalNimeshaPalette.current
     val lang = prefs.panchang.language
     var tab by remember { mutableIntStateOf(0) }
+    var guideOpen by remember { mutableStateOf(false) }
+    var guideTopic by remember { mutableStateOf<GuideTopic?>(null) }
 
     if (deskClockOpen) {
         DeskClockScreen(
@@ -108,7 +113,11 @@ fun NimeshaRoot(viewModel: MainViewModel) {
                     onCycleLanguage = viewModel::cycleLanguage,
                     onOpenCityPicker = { tab = 3 },
                     onOpenDeskClock = { viewModel.openDeskClock(true) },
-                    onToggleRedNight = { viewModel.setRedNightMode(!prefs.redNightMode) }
+                    onToggleRedNight = { viewModel.setRedNightMode(!prefs.redNightMode) },
+                    onOpenGuide = { topic ->
+                        guideTopic = topic
+                        guideOpen = true
+                    }
                 )
                 1 -> TimelineScreen(snapshot = snapshot, prefs = prefs)
                 2 -> CalendarScreen(
@@ -129,11 +138,25 @@ fun NimeshaRoot(viewModel: MainViewModel) {
                     onSelectMaas = viewModel::setMaasSystem,
                     onSelectSamvat = viewModel::setSamvatSystem,
                     onSelectEkadashi = viewModel::setEkadashiTradition,
+                    onSelectClockFormat = viewModel::setClockFormat,
                     onSelectTheme = viewModel::setThemeMode,
                     onToggleRedNight = viewModel::setRedNightMode,
-                    onRefreshWidgets = viewModel::refreshWidgetsNow
+                    onRefreshWidgets = viewModel::refreshWidgetsNow,
+                    onOpenGuide = {
+                        guideTopic = null
+                        guideOpen = true
+                    }
                 )
             }
         }
+    }
+
+    if (guideOpen) {
+        GuideBottomSheet(
+            language = lang,
+            focusedTopic = guideTopic,
+            onSwitchToFullGuide = { guideTopic = null },
+            onDismiss = { guideOpen = false }
+        )
     }
 }

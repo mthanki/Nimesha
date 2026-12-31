@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Close
@@ -389,19 +388,18 @@ fun GuideScreen(
                                                 overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.weight(1f)
                                             )
-                                            Text(
-                                                text = "${sec.entries.size}",
-                                                color = p.textSecondary,
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.SemiBold
-                                            )
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Icon(
-                                                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                                                contentDescription = null,
-                                                tint = p.textSecondary.copy(alpha = 0.7f),
-                                                modifier = Modifier.size(18.dp)
-                                            )
+                                            Surface(
+                                                shape = RoundedCornerShape(10.dp),
+                                                color = p.surfaceContainerHigh
+                                            ) {
+                                                Text(
+                                                    text = "${sec.entries.size}",
+                                                    color = p.accent,
+                                                    fontSize = 12.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                                                )
+                                            }
                                         }
                                         if (idx < allRefSections.lastIndex) {
                                             HorizontalDivider(
@@ -659,12 +657,6 @@ private fun ReferenceTermRow(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Icon(
-                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                contentDescription = null,
-                tint = p.textSecondary.copy(alpha = 0.65f),
-                modifier = Modifier.size(18.dp)
-            )
         }
     }
 }

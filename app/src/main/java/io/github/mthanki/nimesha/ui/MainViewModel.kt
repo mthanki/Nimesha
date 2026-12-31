@@ -41,6 +41,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         initialValue = UserPreferences()
     )
 
+    // Slow-changing Panchang snapshot: updates ONLY when crossing a real boundary
+    // (Muhurta, Choghadiya, Tithi, Nakshatra, Sunrise/Sunset, Rahu Kaal) or setting change!
+    // High-frequency Nimesha pulse & 1s countdowns live in isolated leaf composables so
+    // NimeshaRoot, NavigationBar, and sibling tabs do ZERO unnecessary recompositions.
     private val _snapshot = MutableStateFlow(PanchangEngine.compute(Instant.now(), UserPreferences().panchang))
     val snapshot: StateFlow<PanchangSnapshot> = _snapshot.asStateFlow()
 
@@ -63,17 +67,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val loadingMonths = mutableSetOf<YearMonth>()
 
     init {
-        // High-frequency foreground clock tick (~45 ms) so the ~213 ms Nimesha blink runs smoothly.
-        // Pauses gracefully if ViewModel is cleared. Zero background cost!
+        // Boundary-aligned scheduler: sleeps right until the next Muhurta/Choghadiya/Tithi/Sunrise
+        // transition instead of spinning every 45ms!
         viewModelScope.launch {
             while (isActive) {
-                val settings = prefs.value.panchang
+                val snap = _snapshot.value
+                val nowMs = System.currentTimeMillis()
+                val nextMs = snap.nextWidgetBoundary.toEpochMilli() + 250L
+                val sleepMs = (nextMs - nowMs).coerceIn(1_000L, 60_000L)
+                delay(sleepMs)
                 val now = Instant.now()
-                // Full Panchang recompute every ~1 s (or when city/settings change), fast clock math every frame.
-                _snapshot.value = withContext(Dispatchers.Default) {
-                    computeOrAdvance(_snapshot.value, now, settings)
+                if (!now.isBefore(snap.nextWidgetBoundary) || now.isBefore(snap.ahoratraSunrise) || !now.isBefore(snap.nextSunrise)) {
+                    _snapshot.value = withContext(Dispatchers.Default) {
+                        PanchangEngine.compute(now, prefs.value.panchang)
+                    }
                 }
-                delay(45L)
             }
         }
 
@@ -88,40 +96,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     loadingMonths.clear()
                     _monthCache.value = emptyMap()
                     ensureMonthAndNeighborsLoaded(_selectedMonth.value, p)
-                }
-                _snapshot.value = withContext(Dispatchers.Default) {
-                    PanchangEngine.compute(Instant.now(), p.panchang)
+                    _snapshot.value = withContext(Dispatchers.Default) {
+                        PanchangEngine.compute(Instant.now(), p.panchang)
+                    }
                 }
             }
-        }
-    }
-
-    private fun computeOrAdvance(
-        current: PanchangSnapshot,
-        now: Instant,
-        settings: io.github.mthanki.nimesha.engine.PanchangSettings
-    ): PanchangSnapshot {
-        val sameCity = current.city.id == settings.city.id
-        val insideAhoratra = !now.isBefore(current.ahoratraSunrise) && now.isBefore(current.nextSunrise)
-        val sameBoundary = now.isBefore(current.nextWidgetBoundary) &&
-            (now.toEpochMilli() - current.moment.toEpochMilli()) < 5_000L
-
-        return if (sameCity && insideAhoratra && sameBoundary) {
-            // Fast path: update only live Nimesha/Ghati counters with zero trig overhead!
-            val puranic = io.github.mthanki.nimesha.engine.VedicTime.toPuranic(
-                now, current.ahoratraSunrise, current.nextSunrise
-            )
-            val siddhantic = io.github.mthanki.nimesha.engine.VedicTime.toSiddhantic(
-                now, current.ahoratraSunrise, current.nextSunrise
-            )
-            current.copy(
-                moment = now,
-                puranicTime = puranic,
-                siddhanticTime = siddhantic,
-                isDaytime = !now.isBefore(current.ahoratraSunrise) && now.isBefore(current.ahoratraSunset)
-            )
-        } else {
-            PanchangEngine.compute(now, settings)
         }
     }
 
@@ -170,7 +149,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (cacheSettingsKey == reqKey) {
                     val updated = LinkedHashMap(_monthCache.value)
                     updated[ym] = list
-                    // Bound cache size gently (max 36 months) so memory stays tiny
                     while (updated.size > 36) {
                         val oldest = updated.keys.firstOrNull { it != center } ?: break
                         updated.remove(oldest)

@@ -64,8 +64,8 @@ fun TimelineScreen(
         2 -> snapshot.horas
         else -> snapshot.prahars
     }
-    val dayItems = list.filter { it.isDay }
-    val nightItems = list.filter { !it.isDay }
+    val dayItems = remember(list) { list.filter { it.isDay } }
+    val nightItems = remember(list) { list.filter { !it.isDay } }
 
     Column(
         modifier = Modifier

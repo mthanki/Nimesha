@@ -13,19 +13,27 @@ android {
         applicationId = "io.github.mthanki.nimesha"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.4.2"
+        versionCode = 7
+        versionName = "0.5.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // Unsigned release build for F-Droid/CI; use debug signing locally only via perf buildType
+        }
+        create("perf") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            applicationIdSuffix = ".perf"
+            matchingFallbacks += listOf("release")
         }
         debug {
             applicationIdSuffix = ".debug"
@@ -39,6 +47,10 @@ android {
 
     kotlinOptions {
         jvmTarget = "17"
+    }
+
+    composeCompiler {
+        stabilityConfigurationFile = layout.projectDirectory.file("compose_compiler_config.conf")
     }
 
     buildFeatures {

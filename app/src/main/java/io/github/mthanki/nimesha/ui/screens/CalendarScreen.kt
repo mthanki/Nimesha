@@ -113,10 +113,10 @@ fun CalendarScreen(
     )
     var showJumpDialog by remember { mutableStateOf(false) }
 
-    // Pre-fetch current & neighbor months whenever the pager settles
+    // Pre-fetch current & neighbor months when the pager settles (avoids work mid-fling!)
     val visibleMonth = pageToMonth(pagerState.currentPage)
-    LaunchedEffect(pagerState.currentPage) {
-        onMonthChanged(pageToMonth(pagerState.currentPage))
+    LaunchedEffect(pagerState.settledPage) {
+        onMonthChanged(pageToMonth(pagerState.settledPage))
     }
 
     val visibleSummaries = monthCache[visibleMonth].orEmpty()
@@ -256,7 +256,7 @@ fun CalendarScreen(
                             CircularProgressIndicator(color = p.accent, modifier = Modifier.size(26.dp))
                         }
                     } else {
-                        val byDate = summaries.associateBy { it.date }
+                        val byDate = remember(summaries) { summaries.associateBy { it.date } }
                         val firstDayOfWeek = pageMonth.atDay(1).dayOfWeek.value % 7
                         val totalCells = firstDayOfWeek + pageMonth.lengthOfMonth()
                         val rows = (totalCells + 6) / 7

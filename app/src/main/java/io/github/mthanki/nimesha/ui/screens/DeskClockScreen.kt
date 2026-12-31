@@ -42,6 +42,7 @@ import io.github.mthanki.nimesha.data.UserPreferences
 import io.github.mthanki.nimesha.engine.PanchangSnapshot
 import io.github.mthanki.nimesha.engine.TimeScale
 import io.github.mthanki.nimesha.engine.VedicStrings
+import io.github.mthanki.nimesha.ui.components.LiveVedicDigits
 import io.github.mthanki.nimesha.ui.theme.LocalNimeshaPalette
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
@@ -102,19 +103,13 @@ fun DeskClockScreen(
                 .offset { IntOffset(dx, dy) },
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            val digits = if (scale == TimeScale.PURANIC) {
-                snapshot.puranicTime.displayFormatted
-            } else {
-                snapshot.siddhanticTime.displayFormatted
-            }
-            Text(
-                text = digits,
+            LiveVedicDigits(
+                ahoratraSunrise = snapshot.ahoratraSunrise,
+                nextSunrise = snapshot.nextSunrise,
+                timeScale = scale,
                 color = p.textPrimary,
                 fontSize = 68.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace,
-                letterSpacing = 3.sp,
-                maxLines = 1
+                letterSpacing = 3.sp
             )
             val units = if (scale == TimeScale.PURANIC) {
                 "${VedicStrings.label("muhurta", lang)} : ${VedicStrings.label("kala", lang)} : ${VedicStrings.label("kashtha", lang)} : ${VedicStrings.label("nimesha", lang)}"

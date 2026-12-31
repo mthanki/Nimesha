@@ -10,7 +10,8 @@ enum class GuideTopic(val category: GuideCategory) {
     BRAHMA_ABHIJIT(GuideCategory.DAY),
     CHOGHADIYA(GuideCategory.DAY),
     CAUTION_KAALS(GuideCategory.DAY),
-    HORA_PRAHAR(GuideCategory.DAY),
+    HORA(GuideCategory.DAY),
+    PRAHAR(GuideCategory.DAY),
     VARA_SUNRISE(GuideCategory.DAY),
     SAMVAT(GuideCategory.CALENDAR),
     SAMVATSARA(GuideCategory.CALENDAR),
@@ -140,16 +141,28 @@ object VedicGuide {
                 "दिवाकालस्य अष्टसु भागेषु प्रत्येकस्मिन् वासरे राहु-यमगण्ड-गुलिककालाः निर्दिश्यन्ते।"
             )
         )
-        GuideTopic.HORA_PRAHAR -> GuideEntry(
+        GuideTopic.HORA -> GuideEntry(
             topic,
-            pick(lang, "Hora & Prahar", "होरा एवं प्रहर", "હોરા અને પ્રહર", "होरा प्रहरश्च"),
-            pick(lang, "24 planetary hours (Hora) & 8 quarters (Prahar).", "२४ ग्रह होरा और दिन-रात के ८ प्रहर।", "૨૪ ગ્રહ હોરા અને દિવસ-રાતના ૮ પ્રહર.", "२४ ग्रहाहोराः ८ प्रहराश्च।"),
+            pick(lang, "Hora (24 Planetary Hours)", "होरा (२४ ग्रह घंटे)", "હોરા (૨૪ ગ્રહ કલાક)", "होरा (२४ ग्रहाः)"),
+            pick(lang, "12 day + 12 night hours ruled by the 7 classical planets.", "दिन के १२ और रात के १२ घंटे, ७ ग्रहों के क्रम में।", "દિવસના ૧૨ અને રાતના ૧૨ કલાક, ૭ ગ્રહોના ક્રમમાં.", "दिवा १२ रात्रौ १२ च ग्रहाहोराः।"),
             pick(
                 lang,
-                "Hora splits day into 12 hours and night into 12 hours, cycling through the 7 classical planetary lords starting with the weekday's ruler. Prahar divides day and night into 4 broader quarters each (~3 h avg).",
-                "होरा दिन को १२ और रात को १२ भागों में बाँटकर ७ ग्रहों के क्रम में चलता है (वार का स्वामी प्रथम होरा होता है)। प्रहर दिन-रात के ४-४ बड़े खंड हैं।",
-                "હોરા દિવસને ૧૨ અને રાતને ૧૨ ભાગમાં વહેંચે છે (વારનો સ્વામી પ્રથમ હોરા હોય છે). પ્રહર દિવસ-રાતના ૪-૪ મોટા ભાગ છે.",
-                "दिवारात्रौ १२-१२ होराः सप्तग्रहक्रमेण चलन्ति। प्रहराः चत्वारः दिवसे चत्वारः रात्रौ च भवन्ति।"
+                "Daylight (sunrise → sunset) and night (sunset → sunrise) are each split into 12 Horas (~1 h avg). The first Hora after sunrise belongs to the weekday's ruler (Sun on Sunday, Moon on Monday, etc.), then cycles: Sun → Venus → Mercury → Moon → Saturn → Jupiter → Mars.",
+                "सूर्योदय से सूर्यास्त और सूर्यास्त से अगले सूर्योदय तक १२-१२ होरा होते हैं। सूर्योदय की प्रथम होरा उस वार के स्वामी ग्रह की होती है, फिर सूर्य → शुक्र → बुध → चन्द्र → शनि → गुरु → मंगल का क्रम चलता है।",
+                "સૂર્યોદયથી સૂર્યાસ્ત અને રાત્રે ૧૨-૧૨ હોરા હોય છે. સૂર્યોદયની પ્રથમ હોરા તે વારના સ્વામીની હોય છે, પછી સૂર્ય → શુક્ર → બુધ → ચંદ્ર → શનિ → ગુરુ → મંગળ ક્રમ ચાલે છે.",
+                "सूर्योदयात् प्रथमा होरा वारस्वामिनः भवति, ततः सूर्य-शुक्र-बुध-चन्द्र-शनि-गुरु-मङ्गलक्रमेण चलति।"
+            )
+        )
+        GuideTopic.PRAHAR -> GuideEntry(
+            topic,
+            pick(lang, "Prahar (8 Watches of the Day)", "प्रहर (दिन-रात के ८ पहर)", "પ્રહર (દિવસ-રાતના ૮ પહોર)", "प्रहराः (अष्टयामाः)"),
+            pick(lang, "4 day + 4 night watches (~3 hours each) — classical temple & raga rhythm.", "दिन के ४ और रात के ४ पहर (~३ घंटे प्रत्येक) — मंदिर व शास्त्रीय राग चक्र।", "દિવસના ૪ અને રાતના ૪ પહોર (~૩ કલાક) — મંદિર અને શાસ્ત્રીય રાગ ચક્ર.", "दिवा चत्वारः रात्रौ चत्वारः यामाः (~३ होराः)।"),
+            pick(
+                lang,
+                "Day watches:\n• 1 Pratah (Early Morning): fresh start, prayer, raga Bhairav.\n• 2 Sangava (Mid-Morning): active learning, trade, gathering.\n• 3 Madhyahna (Afternoon): peak sun, nourishment, steady work.\n• 4 Aparahna (Late Afternoon): wrapping up, travel, unwinding.\n\nNight watches:\n• 1 Sayahna (Evening/Dusk): lamps, aarti, raga Yaman, family.\n• 2 Pradosh / Nishita (Pre-Midnight): quiet reflection & stillness.\n• 3 Triyama (Deep Night): deepest rest & restoration.\n• 4 Usha (Pre-Dawn): awakening into Brahma Muhurta.",
+                "दिन के पहर:\n• १ प्रातः: नव प्रारंभ, प्रार्थना, राग भैरव।\n• २ संगव: अध्ययन, व्यापार व मुख्य कार्य।\n• ३ मध्याह्न: भोजन, स्थिर कार्य व पराक्रम।\n• ४ अपराह्ण: समापन, यात्रा व विश्रांति।\n\nरात्रि के पहर:\n• १ सायाह्न: दीप, आरती, राग यमन, परिवार।\n• २ निशीथ: शांति, चिंतन व विश्राम।\n• ३ त्रियामा: गहन निद्रा व पुनर्निर्माण।\n• ४ उषा: जागरण व ब्रह्म मुहूर्त की तैयारी।",
+                "દિવસના પહોર:\n• ૧ પ્રાતઃ: નવી શરૂઆત, પ્રાર્થના, રાગ ભૈરવ.\n• ૨ સંગવ: અભ્યાસ, વેપાર અને મુખ્ય કામ.\n• ૩ મધ્યાહ્ન: ભોજન અને સ્થિર કાર્ય.\n• ૪ અપરાહ્ણ: કામનું સમાપન અને મુસાફરી.\n\nરાત્રિના પહોર:\n• ૧ સાયાહ્ન: દીવો, આરતી, રાગ યમન, પરિવાર.\n• ૨ નિશીથ: શાંતિ, ચિંતન અને વિશ્રામ.\n• ૩ ત્રિયામા: ગાઢ નિદ્રા.\n• ૪ ઉષા: જાગરણ અને બ્રહ્મ મુહૂર્તની તૈયારી.",
+                "दिवसप्रहराः: प्रातः, संगवः, मध्याह्नः, अपराह्णः। रात्रिप्रहराः: सायाह्नः, निशीथः, त्रियामा, उषा।"
             )
         )
         GuideTopic.VARA_SUNRISE -> GuideEntry(

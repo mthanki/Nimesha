@@ -1,5 +1,12 @@
 package io.github.mthanki.nimesha.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,7 +41,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -51,11 +57,13 @@ import io.github.mthanki.nimesha.engine.VedicStrings
 import io.github.mthanki.nimesha.engine.VratType
 import io.github.mthanki.nimesha.ui.components.ExplainerTarget
 import io.github.mthanki.nimesha.ui.components.KeyValueRow
+import io.github.mthanki.nimesha.ui.components.LiveCountdownText
+import io.github.mthanki.nimesha.ui.components.LiveVedicCounter
+import io.github.mthanki.nimesha.ui.components.LiveVedicDigits
 import io.github.mthanki.nimesha.ui.components.M3SegmentedToggle
 import io.github.mthanki.nimesha.ui.components.NimeshaCard
 import io.github.mthanki.nimesha.ui.components.NimeshaClockDial
 import io.github.mthanki.nimesha.ui.components.SectionHeader
-import io.github.mthanki.nimesha.ui.components.formatDurationShort
 import io.github.mthanki.nimesha.ui.components.formatRange
 import io.github.mthanki.nimesha.ui.components.formatTime
 import io.github.mthanki.nimesha.ui.components.qualityColor
@@ -197,26 +205,21 @@ fun NowScreen(
                     Spacer(modifier = Modifier.height(10.dp))
 
                     NimeshaClockDial(
-                        snapshot = snapshot,
+                        ahoratraSunriseMs = snapshot.ahoratraSunrise.toEpochMilli(),
+                        nextSunriseMs = snapshot.nextSunrise.toEpochMilli(),
                         timeScale = scale,
                         size = 166.dp
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    val clockText = if (scale == TimeScale.PURANIC) {
-                        snapshot.puranicTime.displayFormatted
-                    } else {
-                        snapshot.siddhanticTime.displayFormatted
-                    }
-                    Text(
-                        text = clockText,
+                    LiveVedicDigits(
+                        ahoratraSunrise = snapshot.ahoratraSunrise,
+                        nextSunrise = snapshot.nextSunrise,
+                        timeScale = scale,
                         color = p.textPrimary,
                         fontSize = 36.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
-                        letterSpacing = 1.5.sp,
-                        maxLines = 1
+                        letterSpacing = 1.5.sp
                     )
 
                     val unitLabels = if (scale == TimeScale.PURANIC) {
@@ -249,10 +252,10 @@ fun NowScreen(
                     } else {
                         "${VedicStrings.label("ss_source", lang)} · %.0f ms / ${VedicStrings.label("vipala", lang)}".format(snapshot.siddhanticTime.ahoratraDurationMs / 216_000.0)
                     }
-                    val pulseCounter = if (scale == TimeScale.PURANIC) {
-                        "%,d / 405,000 ${VedicStrings.label("nimeshas_unit", lang)}".format(snapshot.puranicTime.totalNimeshas)
+                    val counterUnit = if (scale == TimeScale.PURANIC) {
+                        VedicStrings.label("nimeshas_unit", lang)
                     } else {
-                        "%,d / 216,000 ${VedicStrings.label("vipalas_unit", lang)}".format(snapshot.siddhanticTime.totalVipalas)
+                        VedicStrings.label("vipalas_unit", lang)
                     }
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -275,12 +278,13 @@ fun NowScreen(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Text(
-                            text = pulseCounter,
+                        LiveVedicCounter(
+                            ahoratraSunrise = snapshot.ahoratraSunrise,
+                            nextSunrise = snapshot.nextSunrise,
+                            timeScale = scale,
+                            unitLabel = counterUnit,
                             color = p.textSecondary.copy(alpha = 0.85f),
-                            fontSize = 12.sp,
-                            fontFamily = FontFamily.Monospace,
-                            maxLines = 1
+                            fontSize = 12.sp
                         )
                     }
 
@@ -362,14 +366,23 @@ fun NowScreen(
                             letterSpacing = 0.7.sp
                         )
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = VedicStrings.muhurta(snapshot.currentMuhurta.nameIndex, lang),
-                            color = p.textPrimary,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        AnimatedContent(
+                            targetState = VedicStrings.muhurta(snapshot.currentMuhurta.nameIndex, lang),
+                            transitionSpec = {
+                                (slideInVertically(tween(190)) { it / 3 } + fadeIn(tween(160)))
+                                    .togetherWith(slideOutVertically(tween(150)) { -it / 3 } + fadeOut(tween(130)))
+                            },
+                            label = "now_muhurta"
+                        ) { muhName ->
+                            Text(
+                                text = muhName,
+                                color = p.textPrimary,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                         Text(
                             text = formatRange(snapshot.currentMuhurta.start, snapshot.currentMuhurta.end, zone, fmt),
                             color = p.textSecondary,
@@ -377,12 +390,10 @@ fun NowScreen(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Text(
-                            text = formatDurationShort(snapshot.moment, snapshot.currentMuhurta.end),
+                        LiveCountdownText(
+                            target = snapshot.currentMuhurta.end,
                             color = p.accent,
-                            fontSize = 12.sp,
-                            fontFamily = FontFamily.Monospace,
-                            maxLines = 1
+                            fontSize = 12.sp
                         )
                     }
                 }
@@ -423,14 +434,23 @@ fun NowScreen(
                             )
                         }
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = VedicStrings.choghadiya(snapshot.currentChoghadiya.nameIndex, lang),
-                            color = cColor,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        AnimatedContent(
+                            targetState = VedicStrings.choghadiya(snapshot.currentChoghadiya.nameIndex, lang),
+                            transitionSpec = {
+                                (slideInVertically(tween(190)) { it / 3 } + fadeIn(tween(160)))
+                                    .togetherWith(slideOutVertically(tween(150)) { -it / 3 } + fadeOut(tween(130)))
+                            },
+                            label = "now_chog"
+                        ) { chogName ->
+                            Text(
+                                text = chogName,
+                                color = cColor,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                         Text(
                             text = formatRange(snapshot.currentChoghadiya.start, snapshot.currentChoghadiya.end, zone, fmt),
                             color = p.textSecondary,
@@ -438,12 +458,10 @@ fun NowScreen(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Text(
-                            text = formatDurationShort(snapshot.moment, snapshot.currentChoghadiya.end),
+                        LiveCountdownText(
+                            target = snapshot.currentChoghadiya.end,
                             color = cColor,
-                            fontSize = 12.sp,
-                            fontFamily = FontFamily.Monospace,
-                            maxLines = 1
+                            fontSize = 12.sp
                         )
                     }
                 }

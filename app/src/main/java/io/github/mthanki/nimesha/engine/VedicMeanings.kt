@@ -279,7 +279,7 @@ object VedicMeanings {
             quality = q,
             meaning = meaning,
             guidance = guide,
-            categoryTopic = GuideTopic.HORA_PRAHAR,
+            categoryTopic = GuideTopic.HORA,
             eyebrow = VedicStrings.label("hora", lang)
         )
     }
@@ -287,14 +287,14 @@ object VedicMeanings {
     fun prahar(index: Int, lang: Language): TermMeaning {
         val i = index.coerceIn(0, 7)
         val (meaning, guide) = when (i) {
-            0 -> "Early Morning (Sunrise + 1/4 day)" to "Fresh energy, prayer, planning, and active beginnings."
-            1 -> "Late Morning (Mid-morning)" to "Peak focus, meetings, commerce, and sustained output."
-            2 -> "Afternoon (Post-noon)" to "Steady execution, dining, reviews, and practical work."
-            3 -> "Late Afternoon (Pre-sunset)" to "Winding down tasks, travel, and preparing for dusk."
-            4 -> "Early Evening (Sunset + 1/4 night)" to "Twilight stillness, lamps, family time, and dinner."
-            5 -> "Mid-Evening / Nishita (Pre-midnight)" to "Quiet contemplation, reading, and settling to rest."
-            6 -> "Deep Night / Triyama" to "Restorative sleep and minimal disturbance."
-            else -> "Pre-Dawn / Usha (Before sunrise)" to "Gentle awakening, meditation, and greeting Brahma Muhurta."
+            0 -> "Pratah · 1st Day Watch (Sunrise to +~3h)" to "Dawn awakening, morning prayer, classical raga Bhairav, and fresh intentional starts."
+            1 -> "Sangava · 2nd Day Watch (Mid-morning)" to "Cattle-gathering watch of old — prime focus for trade, study, teamwork, and clear planning."
+            2 -> "Madhyahna · 3rd Day Watch (Afternoon)" to "Peak solar strength — steady execution, main meal, and grounded practical progress."
+            3 -> "Aparahna · 4th Day Watch (Pre-sunset)" to "Transition toward dusk — wrapping up tasks, travel, review, and winding down effort."
+            4 -> "Sayahna · 1st Night Watch (Sunset to +~3h)" to "Twilight aarti & lamps, raga Yaman, warm family meals, conversation, and gentle reflection."
+            5 -> "Pradosh / Nishita · 2nd Night Watch (Pre-midnight)" to "Quiet stillness of the evening — reading, contemplation, Shiva prayer on Pradosh/Shivaratri, and preparing for rest."
+            6 -> "Triyama · 3rd Night Watch (Deep Night)" to "Midnight restoration watch — deep uninterrupted sleep and inner calm."
+            else -> "Usha · 4th Night Watch (Pre-dawn)" to "Luminous watch before sunrise — serene awakening leading directly into Brahma Muhurta."
         }
         return TermMeaning(
             title = VedicStrings.prahar(i, lang),
@@ -302,7 +302,7 @@ object VedicMeanings {
             quality = if (i in listOf(0, 1, 7)) ChoghadiyaQuality.GOOD else ChoghadiyaQuality.NEUTRAL,
             meaning = meaning,
             guidance = guide,
-            categoryTopic = GuideTopic.HORA_PRAHAR,
+            categoryTopic = GuideTopic.PRAHAR,
             eyebrow = VedicStrings.label("prahar", lang)
         )
     }

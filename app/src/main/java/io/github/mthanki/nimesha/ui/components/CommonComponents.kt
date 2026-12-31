@@ -1,5 +1,12 @@
 package io.github.mthanki.nimesha.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -244,14 +251,24 @@ fun KeyValueRow(
             modifier = Modifier.weight(0.58f),
             horizontalAlignment = Alignment.End
         ) {
-            Text(
-                text = value,
-                color = valueColor ?: p.textPrimary,
-                fontSize = 13.5.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            AnimatedContent(
+                targetState = value,
+                contentAlignment = Alignment.CenterEnd,
+                transitionSpec = {
+                    (slideInVertically(tween(180)) { it / 3 } + fadeIn(tween(150)))
+                        .togetherWith(slideOutVertically(tween(140)) { -it / 3 } + fadeOut(tween(120)))
+                },
+                label = "kv_value"
+            ) { v ->
+                Text(
+                    text = v,
+                    color = valueColor ?: p.textPrimary,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             if (sub != null) {
                 Text(
                     text = sub,

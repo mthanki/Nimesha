@@ -55,14 +55,12 @@ import io.github.mthanki.nimesha.engine.TimeScale
 import io.github.mthanki.nimesha.engine.VedicMeanings
 import io.github.mthanki.nimesha.engine.VedicStrings
 import io.github.mthanki.nimesha.engine.VratType
+import io.github.mthanki.nimesha.ui.components.CosmicTimeCard
 import io.github.mthanki.nimesha.ui.components.ExplainerTarget
+import io.github.mthanki.nimesha.ui.components.HeroClockContent
 import io.github.mthanki.nimesha.ui.components.KeyValueRow
 import io.github.mthanki.nimesha.ui.components.LiveCountdownText
-import io.github.mthanki.nimesha.ui.components.LiveVedicCounter
-import io.github.mthanki.nimesha.ui.components.LiveVedicDigits
-import io.github.mthanki.nimesha.ui.components.M3SegmentedToggle
 import io.github.mthanki.nimesha.ui.components.NimeshaCard
-import io.github.mthanki.nimesha.ui.components.NimeshaClockDial
 import io.github.mthanki.nimesha.ui.components.SectionHeader
 import io.github.mthanki.nimesha.ui.components.formatRange
 import io.github.mthanki.nimesha.ui.components.formatTime
@@ -74,10 +72,12 @@ fun NowScreen(
     snapshot: PanchangSnapshot,
     prefs: UserPreferences,
     onToggleScale: (TimeScale) -> Unit,
+    onCycleHeroMode: () -> Unit,
     onCycleLanguage: () -> Unit,
     onOpenCityPicker: () -> Unit,
     onOpenDeskClock: () -> Unit,
     onToggleRedNight: () -> Unit,
+    onOpenCosmicGuide: () -> Unit,
     onExplain: (ExplainerTarget) -> Unit
 ) {
     val p = LocalNimeshaPalette.current
@@ -184,109 +184,29 @@ fun NowScreen(
             }
         }
 
-        // Pure Vedic Hero Clock Card (subtle accent border reserved for hero)
+        // Calm-to-cosmic tap-to-cycle Hero Clock Card (subtle accent border reserved for hero)
         item {
             NimeshaCard(accentBorder = true) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    M3SegmentedToggle(
-                        options = listOf(
-                            VedicStrings.label("puranic", lang),
-                            VedicStrings.label("siddhantic", lang)
-                        ),
-                        selectedIndex = if (scale == TimeScale.PURANIC) 0 else 1,
-                        onSelect = { onToggleScale(if (it == 0) TimeScale.PURANIC else TimeScale.SIDDHANTIC) },
-                        showIcon = true,
-                        modifier = Modifier.padding(horizontal = 8.dp)
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    NimeshaClockDial(
-                        ahoratraSunriseMs = snapshot.ahoratraSunrise.toEpochMilli(),
-                        nextSunriseMs = snapshot.nextSunrise.toEpochMilli(),
+                    HeroClockContent(
+                        snapshot = snapshot,
+                        heroMode = prefs.heroMode,
                         timeScale = scale,
-                        size = 166.dp
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    LiveVedicDigits(
-                        ahoratraSunrise = snapshot.ahoratraSunrise,
-                        nextSunrise = snapshot.nextSunrise,
-                        timeScale = scale,
-                        color = p.textPrimary,
-                        fontSize = 36.sp,
-                        letterSpacing = 1.5.sp
-                    )
-
-                    val unitLabels = if (scale == TimeScale.PURANIC) {
-                        "${VedicStrings.label("muhurta", lang)} : ${VedicStrings.label("kala", lang)} : ${VedicStrings.label("kashtha", lang)} : ${VedicStrings.label("nimesha", lang)}"
-                    } else {
-                        "${VedicStrings.label("ghati", lang)} : ${VedicStrings.label("pala", lang)} : ${VedicStrings.label("vipala", lang)}"
-                    }
-                    Text(
-                        text = unitLabels,
-                        color = p.accent,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable {
-                                onExplain(
-                                    ExplainerTarget.Topic(
-                                        if (scale == TimeScale.PURANIC) GuideTopic.TIME_PURANIC
-                                        else GuideTopic.TIME_SIDDHANTIC
-                                    )
+                        language = lang,
+                        onCycleHeroMode = onCycleHeroMode,
+                        onToggleScale = onToggleScale,
+                        onExplainTime = {
+                            onExplain(
+                                ExplainerTarget.Topic(
+                                    if (scale == TimeScale.PURANIC) GuideTopic.TIME_PURANIC
+                                    else GuideTopic.TIME_SIDDHANTIC
                                 )
-                            }
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
                     )
-
-                    val pulsePrimary = if (scale == TimeScale.PURANIC) {
-                        "${VedicStrings.label("vp_source", lang)} · %.1f ms / ${VedicStrings.label("nimesha", lang)}".format(snapshot.puranicTime.avgNimeshaMs)
-                    } else {
-                        "${VedicStrings.label("ss_source", lang)} · %.0f ms / ${VedicStrings.label("vipala", lang)}".format(snapshot.siddhanticTime.ahoratraDurationMs / 216_000.0)
-                    }
-                    val counterUnit = if (scale == TimeScale.PURANIC) {
-                        VedicStrings.label("nimeshas_unit", lang)
-                    } else {
-                        VedicStrings.label("vipalas_unit", lang)
-                    }
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable {
-                                onExplain(
-                                    ExplainerTarget.Topic(
-                                        if (scale == TimeScale.PURANIC) GuideTopic.TIME_PURANIC
-                                        else GuideTopic.TIME_SIDDHANTIC
-                                    )
-                                )
-                            }
-                            .padding(vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = pulsePrimary,
-                            color = p.textSecondary,
-                            fontSize = 12.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        LiveVedicCounter(
-                            ahoratraSunrise = snapshot.ahoratraSunrise,
-                            nextSunrise = snapshot.nextSunrise,
-                            timeScale = scale,
-                            unitLabel = counterUnit,
-                            color = p.textSecondary.copy(alpha = 0.85f),
-                            fontSize = 12.sp
-                        )
-                    }
 
                     Spacer(modifier = Modifier.height(10.dp))
                     HorizontalDivider(color = p.border.copy(alpha = 0.6f))
@@ -515,6 +435,16 @@ fun NowScreen(
                     onClick = { onExplain(ExplainerTarget.Topic(GuideTopic.AYANA_RITU)) }
                 )
             }
+        }
+
+        // Cosmic Time Address (Yuga → Manvantara → Kalpa → Parardha → Brahma's lifespan)
+        item {
+            CosmicTimeCard(
+                snapshot = snapshot,
+                language = lang,
+                clockFormat = fmt,
+                onOpenCosmicGuide = onOpenCosmicGuide
+            )
         }
 
         // Core Panchang Elements Card (tapping Tithi, Nakshatra, Hora, Prahar shows individual meaning!)

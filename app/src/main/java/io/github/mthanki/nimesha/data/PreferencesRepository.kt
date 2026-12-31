@@ -11,6 +11,7 @@ import io.github.mthanki.nimesha.engine.City
 import io.github.mthanki.nimesha.engine.CityCatalog
 import io.github.mthanki.nimesha.engine.ClockFormat
 import io.github.mthanki.nimesha.engine.EkadashiTradition
+import io.github.mthanki.nimesha.engine.HeroMode
 import io.github.mthanki.nimesha.engine.Language
 import io.github.mthanki.nimesha.engine.MaasSystem
 import io.github.mthanki.nimesha.engine.PanchangSettings
@@ -27,7 +28,8 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 data class UserPreferences(
     val panchang: PanchangSettings = PanchangSettings(),
     val themeMode: ThemeMode = ThemeMode.DARK,
-    val redNightMode: Boolean = false
+    val redNightMode: Boolean = false,
+    val heroMode: HeroMode = HeroMode.MUHURTA
 )
 
 class PreferencesRepository(private val context: Context) {
@@ -41,6 +43,7 @@ class PreferencesRepository(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val RED_NIGHT_MODE = booleanPreferencesKey("red_night_mode")
         val CLOCK_FORMAT = stringPreferencesKey("clock_format")
+        val HERO_MODE = stringPreferencesKey("hero_mode")
     }
 
     val preferencesFlow: Flow<UserPreferences> = context.nimeshaDataStore.data.map { prefs ->
@@ -61,7 +64,9 @@ class PreferencesRepository(private val context: Context) {
             ),
             themeMode = runCatching { ThemeMode.valueOf(prefs[Keys.THEME_MODE] ?: "") }
                 .getOrDefault(ThemeMode.DARK),
-            redNightMode = prefs[Keys.RED_NIGHT_MODE] ?: false
+            redNightMode = prefs[Keys.RED_NIGHT_MODE] ?: false,
+            heroMode = runCatching { HeroMode.valueOf(prefs[Keys.HERO_MODE] ?: "") }
+                .getOrDefault(HeroMode.MUHURTA)
         )
     }
 
@@ -101,5 +106,9 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setClockFormat(format: ClockFormat) {
         context.nimeshaDataStore.edit { it[Keys.CLOCK_FORMAT] = format.name }
+    }
+
+    suspend fun setHeroMode(mode: HeroMode) {
+        context.nimeshaDataStore.edit { it[Keys.HERO_MODE] = mode.name }
     }
 }

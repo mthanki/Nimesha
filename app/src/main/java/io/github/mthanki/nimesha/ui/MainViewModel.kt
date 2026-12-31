@@ -10,6 +10,7 @@ import io.github.mthanki.nimesha.engine.CalendarDaySummary
 import io.github.mthanki.nimesha.engine.City
 import io.github.mthanki.nimesha.engine.ClockFormat
 import io.github.mthanki.nimesha.engine.EkadashiTradition
+import io.github.mthanki.nimesha.engine.HeroMode
 import io.github.mthanki.nimesha.engine.Language
 import io.github.mthanki.nimesha.engine.MaasSystem
 import io.github.mthanki.nimesha.engine.PanchangEngine
@@ -175,6 +176,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setClockFormat(format: ClockFormat) = updateAndRefreshWidgets { repo.setClockFormat(format) }
     fun setThemeMode(mode: ThemeMode) = viewModelScope.launch { repo.setThemeMode(mode) }
     fun setRedNightMode(enabled: Boolean) = viewModelScope.launch { repo.setRedNightMode(enabled) }
+    fun setHeroMode(mode: HeroMode) = viewModelScope.launch { repo.setHeroMode(mode) }
+    fun cycleHeroMode() = setHeroMode(prefs.value.heroMode.next())
 
     fun refreshWidgetsNow() {
         viewModelScope.launch(Dispatchers.IO) {

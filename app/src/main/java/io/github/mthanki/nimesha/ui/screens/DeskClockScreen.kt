@@ -30,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -42,7 +41,7 @@ import io.github.mthanki.nimesha.data.UserPreferences
 import io.github.mthanki.nimesha.engine.PanchangSnapshot
 import io.github.mthanki.nimesha.engine.TimeScale
 import io.github.mthanki.nimesha.engine.VedicStrings
-import io.github.mthanki.nimesha.ui.components.LiveVedicDigits
+import io.github.mthanki.nimesha.ui.components.HeroClockContent
 import io.github.mthanki.nimesha.ui.theme.LocalNimeshaPalette
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
@@ -53,6 +52,7 @@ fun DeskClockScreen(
     snapshot: PanchangSnapshot,
     prefs: UserPreferences,
     onToggleScale: (TimeScale) -> Unit,
+    onCycleHeroMode: () -> Unit,
     onToggleRedNight: () -> Unit,
     onClose: () -> Unit
 ) {
@@ -103,26 +103,17 @@ fun DeskClockScreen(
                 .offset { IntOffset(dx, dy) },
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            LiveVedicDigits(
-                ahoratraSunrise = snapshot.ahoratraSunrise,
-                nextSunrise = snapshot.nextSunrise,
+            HeroClockContent(
+                snapshot = snapshot,
+                heroMode = prefs.heroMode,
                 timeScale = scale,
-                color = p.textPrimary,
-                fontSize = 68.sp,
-                letterSpacing = 3.sp
+                language = lang,
+                onCycleHeroMode = onCycleHeroMode,
+                onToggleScale = onToggleScale,
+                onExplainTime = {},
+                compactDeskMode = true
             )
-            val units = if (scale == TimeScale.PURANIC) {
-                "${VedicStrings.label("muhurta", lang)} : ${VedicStrings.label("kala", lang)} : ${VedicStrings.label("kashtha", lang)} : ${VedicStrings.label("nimesha", lang)}"
-            } else {
-                "${VedicStrings.label("ghati", lang)} : ${VedicStrings.label("pala", lang)} : ${VedicStrings.label("vipala", lang)}"
-            }
-            Text(
-                text = units,
-                color = p.accent,
-                fontSize = 14.sp,
-                letterSpacing = 1.sp
-            )
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             val maas = VedicStrings.maas(snapshot.displayMaasIndex(prefs.panchang.maasSystem), snapshot.isAdhikMaas, lang)
             val tithi = VedicStrings.tithiShort(snapshot.tithi, lang)
             val muh = VedicStrings.muhurta(snapshot.currentMuhurta.nameIndex, lang)

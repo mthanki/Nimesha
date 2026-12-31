@@ -266,6 +266,68 @@ private fun MorphingColon(
 }
 
 /**
+ * Serene 2-pair morphing readout for slow meditative Hero views:
+ * - [usePuranicKala] = true  → `Muhurta : Kala` (shifts gently every ~96 s)
+ * - [usePuranicKala] = false → `Ghati : Pala` (shifts gently every ~24 s)
+ */
+@Composable
+fun LiveVedicPairDigits(
+    ahoratraSunrise: Instant,
+    nextSunrise: Instant,
+    usePuranicKala: Boolean,
+    color: Color,
+    fontSize: TextUnit,
+    letterSpacing: TextUnit = 2.sp,
+    modifier: Modifier = Modifier
+) {
+    val riseMs = ahoratraSunrise.toEpochMilli()
+    val nextMs = nextSunrise.toEpochMilli()
+    val durationMs = (nextMs - riseMs).coerceAtLeast(1L)
+    val stepMs = if (usePuranicKala) {
+        durationMs.toDouble() / 900.0   // 30 * 30 Kalas (~96 s)
+    } else {
+        durationMs.toDouble() / 3_600.0 // 60 * 60 Palas (~24 s)
+    }
+
+    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(riseMs, nextMs, usePuranicKala) {
+        while (isActive) {
+            val t = System.currentTimeMillis()
+            nowMs = t
+            val elapsed = (t - riseMs).coerceAtLeast(0L).toDouble()
+            val remMs = (stepMs - (elapsed % stepMs)).toLong().coerceIn(500L, 100_000L)
+            delay(remMs + 50L)
+        }
+    }
+
+    val density = LocalDensity.current
+    val glyphHeight: Dp = with(density) { (fontSize * 0.86f).toDp() }
+    val glyphWidth: Dp = glyphHeight * 0.68f
+    val strokeWidthDp: Dp = glyphHeight * 0.132f
+    val colonWidth: Dp = glyphHeight * 0.25f
+    val digitGap: Dp = with(density) { (letterSpacing.toDp() * 0.9f).coerceAtLeast(1.5.dp) }
+
+    val (first, second) = if (usePuranicKala) {
+        val p = VedicTime.toPuranic(Instant.ofEpochMilli(nowMs), ahoratraSunrise, nextSunrise)
+        p.muhurta to p.kala
+    } else {
+        val s = VedicTime.toSiddhantic(Instant.ofEpochMilli(nowMs), ahoratraSunrise, nextSunrise)
+        s.ghati to s.pala
+    }
+
+    Row(
+        modifier = modifier.semantics { contentDescription = "%02d:%02d".format(first, second) },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        MorphingPair(first, color, glyphWidth, glyphHeight, strokeWidthDp, digitGap, 240)
+        MorphingColon(color, colonWidth, glyphHeight, strokeWidthDp)
+        MorphingPair(second, color, glyphWidth, glyphHeight, strokeWidthDp, digitGap, 240)
+    }
+}
+
+/**
  * Isolated leaf composable for the total Nimeshas / Vipalas counter line.
  */
 @Composable

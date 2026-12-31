@@ -19,19 +19,33 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.ArrowDropDown
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,10 +67,23 @@ import io.github.mthanki.nimesha.ui.components.NimeshaCard
 import io.github.mthanki.nimesha.ui.components.SectionHeader
 import io.github.mthanki.nimesha.ui.components.formatTime
 import io.github.mthanki.nimesha.ui.theme.LocalNimeshaPalette
+import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.Month
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.util.Locale
+
+private const val BASE_YEAR = 1900
+private const val MAX_YEAR = 2100
+private const val TOTAL_PAGES = (MAX_YEAR - BASE_YEAR + 1) * 12 // 2,412 months
+
+private fun monthToPage(ym: YearMonth): Int =
+    ((ym.year.coerceIn(BASE_YEAR, MAX_YEAR) - BASE_YEAR) * 12 + (ym.monthValue - 1)).coerceIn(0, TOTAL_PAGES - 1)
+
+private fun pageToMonth(page: Int): YearMonth =
+    YearMonth.of(BASE_YEAR + page / 12, (page % 12) + 1)
 
 private val MONTH_FMT = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
 private val SELECTED_DATE_FMT = DateTimeFormatter.ofPattern("EEE, d MMM yyyy", Locale.ENGLISH)
@@ -64,12 +91,11 @@ private val SELECTED_DATE_FMT = DateTimeFormatter.ofPattern("EEE, d MMM yyyy", L
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CalendarScreen(
-    month: YearMonth,
+    selectedMonth: YearMonth,
     selectedDate: LocalDate,
-    summaries: List<CalendarDaySummary>,
-    loading: Boolean,
+    monthCache: Map<YearMonth, List<CalendarDaySummary>>,
     prefs: UserPreferences,
-    onShiftMonth: (Long) -> Unit,
+    onMonthChanged: (YearMonth) -> Unit,
     onJumpToday: () -> Unit,
     onSelectDate: (LocalDate) -> Unit,
     onExplain: (ExplainerTarget) -> Unit
@@ -79,9 +105,31 @@ fun CalendarScreen(
     val fmt = prefs.panchang.clockFormat
     val zone = prefs.panchang.city.zoneId
     val today = LocalDate.now(zone)
+    val scope = rememberCoroutineScope()
 
-    val byDate = summaries.associateBy { it.date }
-    val selectedSummary = byDate[selectedDate]
+    val pagerState = rememberPagerState(
+        initialPage = monthToPage(selectedMonth),
+        pageCount = { TOTAL_PAGES }
+    )
+    var showJumpDialog by remember { mutableStateOf(false) }
+
+    // Pre-fetch current & neighbor months whenever the pager settles
+    val visibleMonth = pageToMonth(pagerState.currentPage)
+    LaunchedEffect(pagerState.currentPage) {
+        onMonthChanged(pageToMonth(pagerState.currentPage))
+    }
+
+    val visibleSummaries = monthCache[visibleMonth].orEmpty()
+    val maasLabels = remember(visibleSummaries, lang) {
+        visibleSummaries
+            .map { it.maasIndex to it.isAdhikMaas }
+            .distinct()
+            .map { (idx, isAdhik) -> VedicStrings.maas(idx, isAdhik, lang) }
+    }
+    val hasAdhik = visibleSummaries.any { it.isAdhikMaas }
+
+    val selectedMonthSummaries = monthCache[YearMonth.from(selectedDate)].orEmpty()
+    val selectedSummary = selectedMonthSummaries.firstOrNull { it.date == selectedDate }
 
     LazyColumn(
         modifier = Modifier
@@ -96,34 +144,84 @@ fun CalendarScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { onShiftMonth(-1) }, modifier = Modifier.size(40.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    IconButton(
+                        onClick = {
+                            if (pagerState.currentPage > 0) {
+                                scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
+                            }
+                        },
+                        modifier = Modifier.size(36.dp)
+                    ) {
                         Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, "Previous month", tint = p.textPrimary)
                     }
-                    Text(
-                        text = MONTH_FMT.format(month),
-                        color = p.textPrimary,
-                        fontSize = 17.5.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    IconButton(onClick = { onShiftMonth(1) }, modifier = Modifier.size(40.dp)) {
+
+                    Column(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { showJumpDialog = true }
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                        horizontalAlignment = Alignment.Start
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = MONTH_FMT.format(visibleMonth),
+                                color = p.textPrimary,
+                                fontSize = 16.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
+                            Icon(
+                                imageVector = Icons.Outlined.ArrowDropDown,
+                                contentDescription = "Jump to month and year",
+                                tint = p.accent,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        if (maasLabels.isNotEmpty()) {
+                            Text(
+                                text = maasLabels.joinToString(" · "),
+                                color = if (hasAdhik) p.gold else p.textSecondary,
+                                fontSize = 10.5.sp,
+                                fontWeight = if (hasAdhik) FontWeight.SemiBold else FontWeight.Normal,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    IconButton(
+                        onClick = {
+                            if (pagerState.currentPage < TOTAL_PAGES - 1) {
+                                scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
+                            }
+                        },
+                        modifier = Modifier.size(36.dp)
+                    ) {
                         Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, "Next month", tint = p.textPrimary)
                     }
                 }
                 FilledTonalButton(
-                    onClick = onJumpToday,
+                    onClick = {
+                        onJumpToday()
+                        val targetPage = monthToPage(YearMonth.from(today))
+                        scope.launch { pagerState.animateScrollToPage(targetPage) }
+                    },
                     colors = ButtonDefaults.filledTonalButtonColors(
                         containerColor = p.surfaceElevated,
                         contentColor = p.accent
                     ),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                 ) {
-                    Text(VedicStrings.label("today", lang), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                    Text(VedicStrings.label("today", lang), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
 
-        // Weekday headers + tonal month grid
+        // Smooth HorizontalPager month grid (1900–2100, cached neighbors!)
         item {
             NimeshaCard {
                 Row(modifier = Modifier.fillMaxWidth()) {
@@ -140,42 +238,55 @@ fun CalendarScreen(
                 }
                 Spacer(modifier = Modifier.height(6.dp))
 
-                if (loading && summaries.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(220.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(color = p.accent, modifier = Modifier.size(28.dp))
-                    }
-                } else {
-                    val firstDayOfWeek = month.atDay(1).dayOfWeek.value % 7
-                    val totalCells = firstDayOfWeek + month.lengthOfMonth()
-                    val rows = (totalCells + 6) / 7
-
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        for (r in 0 until rows) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                for (c in 0 until 7) {
-                                    val cellIdx = r * 7 + c
-                                    val dayNum = cellIdx - firstDayOfWeek + 1
-                                    if (dayNum < 1 || dayNum > month.lengthOfMonth()) {
-                                        Spacer(modifier = Modifier.weight(1f))
-                                    } else {
-                                        val date = month.atDay(dayNum)
-                                        val summary = byDate[date]
-                                        DayCell(
-                                            dayNum = dayNum,
-                                            summary = summary,
-                                            isSelected = date == selectedDate,
-                                            isToday = date == today,
-                                            onClick = { onSelectDate(date) },
-                                            modifier = Modifier.weight(1f)
-                                        )
+                HorizontalPager(
+                    state = pagerState,
+                    beyondViewportPageCount = 1,
+                    verticalAlignment = Alignment.Top,
+                    modifier = Modifier.fillMaxWidth()
+                ) { page ->
+                    val pageMonth = pageToMonth(page)
+                    val summaries = monthCache[pageMonth]
+                    if (summaries == null) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(312.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(color = p.accent, modifier = Modifier.size(26.dp))
+                        }
+                    } else {
+                        val byDate = summaries.associateBy { it.date }
+                        val firstDayOfWeek = pageMonth.atDay(1).dayOfWeek.value % 7
+                        val totalCells = firstDayOfWeek + pageMonth.lengthOfMonth()
+                        val rows = (totalCells + 6) / 7
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 312.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            for (r in 0 until rows) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    for (c in 0 until 7) {
+                                        val cellIdx = r * 7 + c
+                                        val dayNum = cellIdx - firstDayOfWeek + 1
+                                        if (dayNum < 1 || dayNum > pageMonth.lengthOfMonth()) {
+                                            Spacer(modifier = Modifier.weight(1f))
+                                        } else {
+                                            val date = pageMonth.atDay(dayNum)
+                                            DayCell(
+                                                dayNum = dayNum,
+                                                summary = byDate[date],
+                                                isSelected = date == selectedDate,
+                                                isToday = date == today,
+                                                onClick = { onSelectDate(date) },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -198,7 +309,7 @@ fun CalendarScreen(
             }
         }
 
-        // Selected day details (tap Tithi or Nakshatra for individual meaning!)
+        // Selected day details (keep 1-tap Tithi / Nakshatra popups!)
         item {
             if (selectedSummary != null) {
                 NimeshaCard(accentBorder = true) {
@@ -257,6 +368,120 @@ fun CalendarScreen(
             }
         }
     }
+
+    if (showJumpDialog) {
+        MonthYearJumpDialog(
+            initialMonth = visibleMonth,
+            title = VedicStrings.label("jump_month_title", lang),
+            closeLabel = VedicStrings.label("close", lang),
+            onDismiss = { showJumpDialog = false },
+            onSelect = { ym ->
+                showJumpDialog = false
+                onMonthChanged(ym)
+                onSelectDate(ym.atDay(1))
+                scope.launch { pagerState.scrollToPage(monthToPage(ym)) }
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MonthYearJumpDialog(
+    initialMonth: YearMonth,
+    title: String,
+    closeLabel: String,
+    onDismiss: () -> Unit,
+    onSelect: (YearMonth) -> Unit
+) {
+    val p = LocalNimeshaPalette.current
+    var pickerYear by remember { mutableIntStateOf(initialMonth.year) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = p.surface,
+        titleContentColor = p.textPrimary,
+        textContentColor = p.textPrimary,
+        title = {
+            Text(title, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = { if (pickerYear > BASE_YEAR) pickerYear-- }) {
+                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, "Previous year", tint = p.accent)
+                    }
+                    Text(
+                        text = "$pickerYear",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = p.textPrimary
+                    )
+                    IconButton(onClick = { if (pickerYear < MAX_YEAR) pickerYear++ }) {
+                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, "Next year", tint = p.accent)
+                    }
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    for (yr in listOf(1950, 2000, 2026, 2027, 2050)) {
+                        FilterChip(
+                            selected = pickerYear == yr,
+                            onClick = { pickerYear = yr },
+                            label = { Text("$yr", fontSize = 11.sp) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = p.accent.copy(alpha = 0.22f),
+                                selectedLabelColor = p.accent,
+                                containerColor = p.surfaceContainerHigh,
+                                labelColor = p.textSecondary
+                            ),
+                            border = null
+                        )
+                    }
+                }
+                // 3x4 month grid
+                for (row in 0 until 4) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        for (col in 0 until 3) {
+                            val mNum = row * 3 + col + 1
+                            val mLabel = Month.of(mNum).getDisplayName(TextStyle.SHORT, Locale.ENGLISH)
+                            val isCurrent = (pickerYear == initialMonth.year && mNum == initialMonth.monthValue)
+                            Surface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable { onSelect(YearMonth.of(pickerYear, mNum)) },
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (isCurrent) p.accent.copy(alpha = 0.22f) else p.surfaceContainerHigh
+                            ) {
+                                Text(
+                                    text = mLabel,
+                                    color = if (isCurrent) p.accent else p.textPrimary,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(vertical = 10.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(closeLabel, color = p.accent)
+            }
+        }
+    )
 }
 
 @Composable
@@ -281,7 +506,7 @@ private fun DayCell(
     }
     Surface(
         modifier = modifier
-            .heightIn(min = 52.dp)
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(12.dp),

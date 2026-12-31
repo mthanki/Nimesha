@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Settings
@@ -24,12 +25,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
+import io.github.mthanki.nimesha.engine.GuideTopic
 import io.github.mthanki.nimesha.engine.VedicStrings
 import io.github.mthanki.nimesha.ui.components.EarthSplashOverlay
 import io.github.mthanki.nimesha.ui.components.ExplainerTarget
-import io.github.mthanki.nimesha.ui.components.GuideBottomSheet
+import io.github.mthanki.nimesha.ui.components.TermExplainerSheet
 import io.github.mthanki.nimesha.ui.screens.CalendarScreen
 import io.github.mthanki.nimesha.ui.screens.DeskClockScreen
+import io.github.mthanki.nimesha.ui.screens.GuideScreen
 import io.github.mthanki.nimesha.ui.screens.NowScreen
 import io.github.mthanki.nimesha.ui.screens.SettingsScreen
 import io.github.mthanki.nimesha.ui.screens.TimelineScreen
@@ -41,15 +44,15 @@ fun NimeshaRoot(viewModel: MainViewModel) {
     val snapshot by viewModel.snapshot.collectAsState()
     val deskClockOpen by viewModel.deskClockOpen.collectAsState()
     val splashFinished by viewModel.splashFinished.collectAsState()
-    val month by viewModel.selectedMonth.collectAsState()
+    val selectedMonth by viewModel.selectedMonth.collectAsState()
     val selectedDate by viewModel.selectedDate.collectAsState()
-    val summaries by viewModel.monthSummaries.collectAsState()
-    val monthLoading by viewModel.monthLoading.collectAsState()
+    val monthCache by viewModel.monthCache.collectAsState()
 
     val p = LocalNimeshaPalette.current
     val lang = prefs.panchang.language
     var tab by remember { mutableIntStateOf(0) }
     var explainerTarget by remember { mutableStateOf<ExplainerTarget?>(null) }
+    var highlightedGuideTopic by remember { mutableStateOf<GuideTopic?>(null) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         if (deskClockOpen) {
@@ -65,6 +68,7 @@ fun NimeshaRoot(viewModel: MainViewModel) {
                 VedicStrings.label("tab_now", lang) to Icons.Outlined.Schedule,
                 VedicStrings.label("tab_timeline", lang) to Icons.Outlined.Timeline,
                 VedicStrings.label("tab_calendar", lang) to Icons.Outlined.CalendarMonth,
+                VedicStrings.label("tab_guide", lang) to Icons.AutoMirrored.Outlined.MenuBook,
                 VedicStrings.label("tab_settings", lang) to Icons.Outlined.Settings
             )
 
@@ -83,7 +87,8 @@ fun NimeshaRoot(viewModel: MainViewModel) {
                                 label = {
                                     Text(
                                         text = label,
-                                        fontSize = 11.sp,
+                                        fontSize = 10.sp,
+                                        softWrap = false,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -111,7 +116,7 @@ fun NimeshaRoot(viewModel: MainViewModel) {
                             prefs = prefs,
                             onToggleScale = viewModel::setTimeScale,
                             onCycleLanguage = viewModel::cycleLanguage,
-                            onOpenCityPicker = { tab = 3 },
+                            onOpenCityPicker = { tab = 4 },
                             onOpenDeskClock = { viewModel.openDeskClock(true) },
                             onToggleRedNight = { viewModel.setRedNightMode(!prefs.redNightMode) },
                             onExplain = { explainerTarget = it }
@@ -122,14 +127,19 @@ fun NimeshaRoot(viewModel: MainViewModel) {
                             onExplain = { explainerTarget = it }
                         )
                         2 -> CalendarScreen(
-                            month = month,
+                            selectedMonth = selectedMonth,
                             selectedDate = selectedDate,
-                            summaries = summaries,
-                            loading = monthLoading,
+                            monthCache = monthCache,
                             prefs = prefs,
-                            onShiftMonth = viewModel::shiftMonth,
+                            onMonthChanged = viewModel::setSelectedMonth,
                             onJumpToday = viewModel::jumpToToday,
                             onSelectDate = viewModel::selectDate,
+                            onExplain = { explainerTarget = it }
+                        )
+                        3 -> GuideScreen(
+                            prefs = prefs,
+                            highlightedTopic = highlightedGuideTopic,
+                            onClearHighlight = { highlightedGuideTopic = null },
                             onExplain = { explainerTarget = it }
                         )
                         else -> SettingsScreen(
@@ -144,7 +154,10 @@ fun NimeshaRoot(viewModel: MainViewModel) {
                             onSelectTheme = viewModel::setThemeMode,
                             onToggleRedNight = viewModel::setRedNightMode,
                             onRefreshWidgets = viewModel::refreshWidgetsNow,
-                            onOpenGuide = { explainerTarget = ExplainerTarget.FullGuide }
+                            onOpenGuide = {
+                                highlightedGuideTopic = null
+                                tab = 3
+                            }
                         )
                     }
                 }
@@ -153,15 +166,18 @@ fun NimeshaRoot(viewModel: MainViewModel) {
 
         val currentTarget = explainerTarget
         if (currentTarget != null) {
-            GuideBottomSheet(
+            TermExplainerSheet(
                 language = lang,
                 target = currentTarget,
-                onNavigateTarget = { explainerTarget = it },
+                onOpenInGuideTab = { topic ->
+                    explainerTarget = null
+                    highlightedGuideTopic = topic
+                    tab = 3
+                },
                 onDismiss = { explainerTarget = null }
             )
         }
 
-        // Cold-launch rotating Earth cosmic splash (~1.5s, tap anywhere to skip, NO tagline!)
         if (!splashFinished) {
             EarthSplashOverlay(onFinished = viewModel::finishSplash)
         }

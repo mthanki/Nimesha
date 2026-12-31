@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.ScreenRotation
@@ -146,22 +145,8 @@ fun NowScreen(
                         border = null
                     )
                     FilledTonalIconButton(
-                        onClick = { onExplain(ExplainerTarget.FullGuide) },
-                        modifier = Modifier.size(38.dp),
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = p.surfaceElevated,
-                            contentColor = p.textSecondary
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
-                            contentDescription = VedicStrings.label("guide", lang),
-                            modifier = Modifier.size(19.dp)
-                        )
-                    }
-                    FilledTonalIconButton(
                         onClick = onToggleRedNight,
-                        modifier = Modifier.size(38.dp),
+                        modifier = Modifier.size(40.dp),
                         colors = IconButtonDefaults.filledTonalIconButtonColors(
                             containerColor = if (prefs.redNightMode) p.accent.copy(alpha = 0.24f) else p.surfaceElevated,
                             contentColor = if (prefs.redNightMode) p.accent else p.textSecondary
@@ -175,7 +160,7 @@ fun NowScreen(
                     }
                     FilledTonalIconButton(
                         onClick = onOpenDeskClock,
-                        modifier = Modifier.size(38.dp),
+                        modifier = Modifier.size(40.dp),
                         colors = IconButtonDefaults.filledTonalIconButtonColors(
                             containerColor = p.surfaceElevated,
                             contentColor = p.accent

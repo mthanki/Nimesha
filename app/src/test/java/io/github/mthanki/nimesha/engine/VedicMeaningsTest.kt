@@ -18,6 +18,8 @@ class VedicMeaningsTest {
             }
         }
         assertEquals("Pushan", VedicMeanings.muhurta(18, Language.EN).title)
+        assertEquals("Night Muhurta", VedicMeanings.muhurta(18, Language.EN).eyebrow)
+        assertEquals("Day Muhurta", VedicMeanings.muhurta(7, Language.EN).eyebrow)
         assertEquals(GuideTopic.BRAHMA_ABHIJIT, VedicMeanings.muhurta(28, Language.EN).categoryTopic)
         assertEquals(GuideTopic.BRAHMA_ABHIJIT, VedicMeanings.muhurta(7, Language.EN).categoryTopic)
     }

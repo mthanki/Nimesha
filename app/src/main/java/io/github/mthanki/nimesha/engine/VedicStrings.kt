@@ -354,8 +354,9 @@ object VedicStrings {
     fun label(key: String, lang: Language): String = when (key) {
         "app_name" -> pick(lang, "Nimesha", "निमेष", "નિમેષ", "निमेषः")
         "tab_now" -> pick(lang, "Now", "अभी", "અત્યારે", "अद्य")
-        "tab_timeline" -> pick(lang, "Timeline", "समयचक्र", "સમયચક્ર", "कालचक्रम्")
+        "tab_timeline" -> pick(lang, "Timeline", "चक्र", "ચક્ર", "चक्रम्")
         "tab_calendar" -> pick(lang, "Calendar", "पंचांग", "પંચાંગ", "पञ्चाङ्गम्")
+        "tab_guide" -> pick(lang, "Guide", "ज्ञान", "માર્ગ", "ज्ञानम्")
         "tab_settings" -> pick(lang, "Settings", "सेटिंग्स", "સેટિંગ્સ", "विन्यासः")
         "muhurta" -> pick(lang, "Muhurta", "मुहूर्त", "મુહૂર્ત", "मुहूर्तः")
         "kala" -> pick(lang, "Kala", "कला", "કલા", "कला")
@@ -447,6 +448,11 @@ object VedicStrings {
         "time_12h" -> pick(lang, "12-hour (AM/PM)", "१२ घंटे (AM/PM)", "૧૨ કલાક (AM/PM)", "१२-होरा (AM/PM)")
         "time_24h" -> pick(lang, "24-hour", "२४ घंटे", "૨૪ કલાક", "२४-होरा")
         "close" -> pick(lang, "Close", "बंद करें", "બંધ કરો", "पिदधातु")
+        "reference" -> pick(lang, "Reference", "संदर्भ", "સંદર્ભ", "सन्दर्भः")
+        "search_guide" -> pick(lang, "Search concepts or terms...", "विषय या शब्द खोजें...", "વિષય કે શબ્દ શોધો...", "विषयं पदं वा अन्विष्यताम्...")
+        "learn_more" -> pick(lang, "Learn more", "अधिक जानें", "વધુ જાણો", "अधिकं जानन्तु")
+        "adhik_badge" -> pick(lang, "Adhik", "अधिक", "અધિક", "अधिक")
+        "jump_month_title" -> pick(lang, "Jump to Month & Year", "माह और वर्ष चुनें", "મહિનો અને વર્ષ પસંદ કરો", "मासवर्षचयनम्")
         else -> key
     }
 

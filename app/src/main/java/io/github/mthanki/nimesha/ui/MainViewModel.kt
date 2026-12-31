@@ -56,11 +56,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _selectedDate = MutableStateFlow(LocalDate.now())
     val selectedDate: StateFlow<LocalDate> = _selectedDate.asStateFlow()
 
-    private val _monthSummaries = MutableStateFlow<List<CalendarDaySummary>>(emptyList())
-    val monthSummaries: StateFlow<List<CalendarDaySummary>> = _monthSummaries.asStateFlow()
+    private val _monthCache = MutableStateFlow<Map<YearMonth, List<CalendarDaySummary>>>(emptyMap())
+    val monthCache: StateFlow<Map<YearMonth, List<CalendarDaySummary>>> = _monthCache.asStateFlow()
 
-    private val _monthLoading = MutableStateFlow(false)
-    val monthLoading: StateFlow<Boolean> = _monthLoading.asStateFlow()
+    private var cacheSettingsKey = ""
+    private val loadingMonths = mutableSetOf<YearMonth>()
 
     init {
         // High-frequency foreground clock tick (~45 ms) so the ~213 ms Nimesha blink runs smoothly.
@@ -77,17 +77,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
-        // Refresh month summaries whenever month or relevant preferences change
+        // Keep snapshot & month cache aligned whenever preferences change
         viewModelScope.launch {
-            var lastKey = ""
+            var lastCacheKey = ""
             prefs.collect { p ->
-                val month = _selectedMonth.value
-                val key = "${month}_${p.panchang.city.id}_${p.panchang.maasSystem}_${p.panchang.ekadashiTradition}"
-                if (key != lastKey) {
-                    lastKey = key
-                    recomputeMonth(month, p)
+                val newCacheKey = "${p.panchang.city.id}_${p.panchang.maasSystem}_${p.panchang.ekadashiTradition}"
+                if (newCacheKey != lastCacheKey) {
+                    lastCacheKey = newCacheKey
+                    cacheSettingsKey = newCacheKey
+                    loadingMonths.clear()
+                    _monthCache.value = emptyMap()
+                    ensureMonthAndNeighborsLoaded(_selectedMonth.value, p)
                 }
-                // Keep snapshot aligned immediately after setting change
                 _snapshot.value = withContext(Dispatchers.Default) {
                     PanchangEngine.compute(Instant.now(), p.panchang)
                 }
@@ -132,11 +133,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _splashFinished.value = true
     }
 
-    fun shiftMonth(delta: Long) {
-        val next = _selectedMonth.value.plusMonths(delta)
-        _selectedMonth.value = next
-        _selectedDate.value = next.atDay(1)
-        recomputeMonth(next, prefs.value)
+    fun setSelectedMonth(month: YearMonth) {
+        if (_selectedMonth.value != month) {
+            _selectedMonth.value = month
+            val today = LocalDate.now(prefs.value.panchang.city.zoneId)
+            if (YearMonth.from(_selectedDate.value) != month) {
+                _selectedDate.value = if (YearMonth.from(today) == month) today else month.atDay(1)
+            }
+        }
+        ensureMonthAndNeighborsLoaded(month, prefs.value)
     }
 
     fun jumpToToday() {
@@ -144,21 +149,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val ym = YearMonth.from(today)
         _selectedMonth.value = ym
         _selectedDate.value = today
-        recomputeMonth(ym, prefs.value)
+        ensureMonthAndNeighborsLoaded(ym, prefs.value)
     }
 
     fun selectDate(date: LocalDate) {
         _selectedDate.value = date
     }
 
-    private fun recomputeMonth(month: YearMonth, userPrefs: UserPreferences) {
-        viewModelScope.launch {
-            _monthLoading.value = true
-            val list = withContext(Dispatchers.Default) {
-                PanchangEngine.buildMonthSummaries(month, userPrefs.panchang)
+    fun ensureMonthAndNeighborsLoaded(center: YearMonth, userPrefs: UserPreferences = prefs.value) {
+        val reqKey = "${userPrefs.panchang.city.id}_${userPrefs.panchang.maasSystem}_${userPrefs.panchang.ekadashiTradition}"
+        val targets = listOf(center, center.minusMonths(1), center.plusMonths(1))
+        for (ym in targets) {
+            if (ym.year !in 1900..2100) continue
+            if (_monthCache.value.containsKey(ym) || loadingMonths.contains(ym)) continue
+            loadingMonths.add(ym)
+            viewModelScope.launch {
+                val list = withContext(Dispatchers.Default) {
+                    PanchangEngine.buildMonthSummaries(ym, userPrefs.panchang)
+                }
+                if (cacheSettingsKey == reqKey) {
+                    val updated = LinkedHashMap(_monthCache.value)
+                    updated[ym] = list
+                    // Bound cache size gently (max 36 months) so memory stays tiny
+                    while (updated.size > 36) {
+                        val oldest = updated.keys.firstOrNull { it != center } ?: break
+                        updated.remove(oldest)
+                    }
+                    _monthCache.value = updated
+                }
+                loadingMonths.remove(ym)
             }
-            _monthSummaries.value = list
-            _monthLoading.value = false
         }
     }
 

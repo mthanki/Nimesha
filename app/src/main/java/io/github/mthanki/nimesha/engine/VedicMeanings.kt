@@ -11,7 +11,8 @@ data class TermMeaning(
     val quality: ChoghadiyaQuality,
     val meaning: String,
     val guidance: String,
-    val categoryTopic: GuideTopic
+    val categoryTopic: GuideTopic,
+    val eyebrow: String = ""
 )
 
 object VedicMeanings {
@@ -105,13 +106,19 @@ object VedicMeanings {
             ChoghadiyaQuality.NEUTRAL -> "सामान्यम् · नियमितकार्येषु उपयुक्तम्।"
             ChoghadiyaQuality.AVOID -> "सावधानम् · विवादः नवशुभारम्भश्च त्याज्यः।"
         }
+        val eyebrow = if (i < 15) {
+            pick(lang, "Day Muhurta", "दिन मुहूर्त", "દિવસ મુહૂર્ત", "दिवामुहूर्तः")
+        } else {
+            pick(lang, "Night Muhurta", "रात्रि मुहूर्त", "રાત્રિ મુહૂર્ત", "रात्रिमुहूर्तः")
+        }
         return TermMeaning(
             title = VedicStrings.muhurta(i, lang),
             deityOrRuler = deity,
             quality = quality,
             meaning = "$dayNight — $deity",
             guidance = pick(lang, enGuide, qHintHi, qHintGu, qHintSa),
-            categoryTopic = if (i == 7 || i == 28) GuideTopic.BRAHMA_ABHIJIT else GuideTopic.MUHURTA
+            categoryTopic = if (i == 7 || i == 28) GuideTopic.BRAHMA_ABHIJIT else GuideTopic.MUHURTA,
+            eyebrow = eyebrow
         )
     }
 
@@ -151,7 +158,8 @@ object VedicMeanings {
             quality = q,
             meaning = pick(lang, enM, hiM, guM, hiM),
             guidance = pick(lang, enG, hiG, guG, hiG),
-            categoryTopic = GuideTopic.CHOGHADIYA
+            categoryTopic = GuideTopic.CHOGHADIYA,
+            eyebrow = VedicStrings.label("choghadiya", lang)
         )
     }
 
@@ -202,7 +210,8 @@ object VedicMeanings {
                 "प्रतीकम्: ${m.symbol} · देवता: ${m.deity}"
             ),
             guidance = m.hint,
-            categoryTopic = GuideTopic.NAKSHATRA
+            categoryTopic = GuideTopic.NAKSHATRA,
+            eyebrow = VedicStrings.label("nakshatra", lang)
         )
     }
 
@@ -243,7 +252,8 @@ object VedicMeanings {
                 "$pakshaLbl · ${tithiInfo.numberInPaksha}/15"
             },
             guidance = m.nature,
-            categoryTopic = GuideTopic.TITHI
+            categoryTopic = GuideTopic.TITHI,
+            eyebrow = VedicStrings.label("tithi", lang)
         )
     }
 
@@ -269,7 +279,8 @@ object VedicMeanings {
             quality = q,
             meaning = meaning,
             guidance = guide,
-            categoryTopic = GuideTopic.HORA_PRAHAR
+            categoryTopic = GuideTopic.HORA_PRAHAR,
+            eyebrow = VedicStrings.label("hora", lang)
         )
     }
 
@@ -291,7 +302,8 @@ object VedicMeanings {
             quality = if (i in listOf(0, 1, 7)) ChoghadiyaQuality.GOOD else ChoghadiyaQuality.NEUTRAL,
             meaning = meaning,
             guidance = guide,
-            categoryTopic = GuideTopic.HORA_PRAHAR
+            categoryTopic = GuideTopic.HORA_PRAHAR,
+            eyebrow = VedicStrings.label("prahar", lang)
         )
     }
 }

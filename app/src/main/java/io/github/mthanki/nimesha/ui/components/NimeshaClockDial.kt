@@ -9,7 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
@@ -22,11 +22,12 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Pure Compose Canvas sacred astronomical dial showing:
- * - Outer 30-Muhurta ring (with Abhijit & Brahma markers)
- * - Middle Kala (or Ghati) progress arc
- * - Inner Kashtha (or Pala) progress sweep
- * - Center Nimesha blink pulse almond / bindu
+ * Pure Compose Canvas sacred astronomical dial:
+ * - Outer 30-Muhurta (or 60-Ghati) tick ring with Abhijit & Brahma markers
+ * - Middle Ahoratra sweep arc
+ * - Inner Kala (or Pala) progress arc with subtle moving Kashtha/Pala bead
+ * - Center warm glowing golden bindu / solar core with 8-point compass ticks
+ *   and a soft pulsing halo ring synced gently to the Nimesha / Vipala beat.
  */
 @Composable
 fun NimeshaClockDial(
@@ -46,17 +47,25 @@ fun NimeshaClockDial(
             val cx = w / 2f
             val cy = h / 2f
             val outerR = minOf(w, h) * 0.46f
-            val midR = outerR * 0.78f
-            val innerR = outerR * 0.60f
+            val midR = outerR * 0.79f
+            val innerR = outerR * 0.61f
+            val coreRingR = innerR * 0.62f
 
-            // Subtle base halo
+            // Subtle ambient outer glow
             drawCircle(
-                color = palette.accent.copy(alpha = 0.05f),
-                radius = outerR * 1.04f,
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        palette.accent.copy(alpha = 0.08f),
+                        palette.accent.copy(alpha = 0.0f)
+                    ),
+                    center = Offset(cx, cy),
+                    radius = outerR * 1.08f
+                ),
+                radius = outerR * 1.08f,
                 center = Offset(cx, cy)
             )
 
-            // Outer ring track (30 Muhurtas / 60 Ghatis)
+            // Outer ring ticks (30 Muhurtas / 60 Ghatis)
             val tickCount = if (timeScale == TimeScale.PURANIC) 30 else 60
             for (i in 0 until tickCount) {
                 val angleRad = (-90.0 + i * (360.0 / tickCount)) * PI / 180.0
@@ -66,8 +75,8 @@ fun NimeshaClockDial(
                 val isMajor = i % (tickCount / 6) == 0
                 val rIn = when {
                     isSpecial -> outerR - 11.dp.toPx()
-                    isMajor -> outerR - 9.dp.toPx()
-                    else -> outerR - 5.dp.toPx()
+                    isMajor -> outerR - 8.5.dp.toPx()
+                    else -> outerR - 4.8.dp.toPx()
                 }
                 val isActive = if (timeScale == TimeScale.PURANIC) {
                     i == snapshot.puranicTime.muhurta
@@ -84,12 +93,12 @@ fun NimeshaClockDial(
                     color = tickColor,
                     start = Offset(cx + rIn * cosA, cy + rIn * sinA),
                     end = Offset(cx + outerR * cosA, cy + outerR * sinA),
-                    strokeWidth = if (isActive) 3.2.dp.toPx() else if (isSpecial || isMajor) 2.dp.toPx() else 1.2.dp.toPx(),
+                    strokeWidth = if (isActive) 3.dp.toPx() else if (isSpecial || isMajor) 1.9.dp.toPx() else 1.1.dp.toPx(),
                     cap = StrokeCap.Round
                 )
             }
 
-            // Outer progress sweep (Ahoratra fraction)
+            // Middle arc: Ahoratra progress
             val outerSweep = (snapshot.puranicTime.ahoratraFraction * 360.0).toFloat()
             drawArc(
                 color = palette.border.copy(alpha = 0.45f),
@@ -98,7 +107,7 @@ fun NimeshaClockDial(
                 useCenter = false,
                 topLeft = Offset(cx - midR, cy - midR),
                 size = Size(midR * 2, midR * 2),
-                style = Stroke(width = 4.5.dp.toPx(), cap = StrokeCap.Round)
+                style = Stroke(width = 4.2.dp.toPx(), cap = StrokeCap.Round)
             )
             drawArc(
                 color = palette.accent,
@@ -107,14 +116,14 @@ fun NimeshaClockDial(
                 useCenter = false,
                 topLeft = Offset(cx - midR, cy - midR),
                 size = Size(midR * 2, midR * 2),
-                style = Stroke(width = 4.5.dp.toPx(), cap = StrokeCap.Round)
+                style = Stroke(width = 4.2.dp.toPx(), cap = StrokeCap.Round)
             )
 
-            // Middle progress arc (Kala / Pala)
+            // Inner arc: Kala / Pala progress
             val midFraction = if (timeScale == TimeScale.PURANIC) {
-                snapshot.puranicTime.kala / 30f
+                (snapshot.puranicTime.kala + snapshot.puranicTime.kashtha / 30f) / 30f
             } else {
-                snapshot.siddhanticTime.pala / 60f
+                (snapshot.siddhanticTime.pala + snapshot.siddhanticTime.vipala / 60f) / 60f
             }
             drawArc(
                 color = palette.border.copy(alpha = 0.35f),
@@ -123,7 +132,7 @@ fun NimeshaClockDial(
                 useCenter = false,
                 topLeft = Offset(cx - innerR, cy - innerR),
                 size = Size(innerR * 2, innerR * 2),
-                style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+                style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
             )
             drawArc(
                 color = palette.gold,
@@ -132,43 +141,96 @@ fun NimeshaClockDial(
                 useCenter = false,
                 topLeft = Offset(cx - innerR, cy - innerR),
                 size = Size(innerR * 2, innerR * 2),
-                style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+                style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
             )
 
-            // Inner Nimesha blink eye motif pulsing softly on each Nimesha (~213 ms) or Vipala (400 ms)
+            // Moving subtle bead showing Kashtha / Pala sweep position on inner ring
+            val fineAngleDeg = if (timeScale == TimeScale.PURANIC) {
+                -90.0 + ((snapshot.puranicTime.kashtha + snapshot.puranicTime.nimesha / 15.0) / 30.0) * 360.0
+            } else {
+                -90.0 + ((snapshot.siddhanticTime.vipala + snapshot.siddhanticTime.vipalaProgress) / 60.0) * 360.0
+            }
+            val beadRad = fineAngleDeg * PI / 180.0
+            val beadX = cx + innerR * cos(beadRad).toFloat()
+            val beadY = cy + innerR * sin(beadRad).toFloat()
+            drawCircle(
+                color = palette.gold.copy(alpha = 0.32f),
+                radius = 5.5.dp.toPx(),
+                center = Offset(beadX, beadY)
+            )
+            drawCircle(
+                color = palette.gold,
+                radius = 2.6.dp.toPx(),
+                center = Offset(beadX, beadY)
+            )
+
+            // Center astrolabe hairline ring & 8 sacred compass-lotus ticks
+            drawCircle(
+                color = palette.gold.copy(alpha = 0.28f),
+                radius = coreRingR,
+                center = Offset(cx, cy),
+                style = Stroke(width = 0.9.dp.toPx())
+            )
+            for (k in 0 until 8) {
+                val a = (-90.0 + k * 45.0) * PI / 180.0
+                val isCardinal = k % 2 == 0
+                val r0 = coreRingR * (if (isCardinal) 0.56f else 0.72f)
+                val r1 = coreRingR * (if (isCardinal) 1.08f else 0.96f)
+                drawLine(
+                    color = palette.gold.copy(alpha = if (isCardinal) 0.62f else 0.34f),
+                    start = Offset(cx + r0 * cos(a).toFloat(), cy + r0 * sin(a).toFloat()),
+                    end = Offset(cx + r1 * cos(a).toFloat(), cy + r1 * sin(a).toFloat()),
+                    strokeWidth = if (isCardinal) 1.4.dp.toPx() else 0.9.dp.toPx(),
+                    cap = StrokeCap.Round
+                )
+            }
+
+            // Calm, hypnotic pulsing halo synced to the Nimesha / Vipala beat
             val pulsePhase = if (timeScale == TimeScale.PURANIC) {
                 snapshot.puranicTime.nimeshaProgress
             } else {
                 snapshot.siddhanticTime.vipalaProgress
             }
-            // Smooth blink envelope: open most of the beat, gently close near boundary
-            val blink = 0.55f + 0.45f * sin(pulsePhase * PI).toFloat()
-            val eyeW = innerR * 0.66f
-            val eyeH = innerR * 0.34f * blink
+            val breath = 0.5f + 0.5f * sin(pulsePhase * PI).toFloat()
 
-            val eyePath = Path().apply {
-                moveTo(cx - eyeW, cy)
-                quadraticTo(cx, cy - eyeH * 1.45f, cx + eyeW, cy)
-                quadraticTo(cx, cy + eyeH * 1.45f, cx - eyeW, cy)
-                close()
-            }
-            drawPath(
-                path = eyePath,
-                color = palette.accent.copy(alpha = 0.14f + 0.14f * blink)
-            )
-            drawPath(
-                path = eyePath,
-                color = palette.accent.copy(alpha = 0.78f),
-                style = Stroke(width = 1.8.dp.toPx())
-            )
+            // Soft outer pulse ring expanding gently
+            val pulseR = coreRingR * (0.42f + 0.28f * breath)
             drawCircle(
-                color = palette.gold.copy(alpha = 0.65f + 0.35f * blink),
-                radius = innerR * 0.14f * (0.85f + 0.15f * blink),
+                color = palette.accent.copy(alpha = 0.38f * (1f - breath * 0.65f)),
+                radius = pulseR,
+                center = Offset(cx, cy),
+                style = Stroke(width = 1.1.dp.toPx())
+            )
+
+            // Warm solar radial aura
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        palette.gold.copy(alpha = 0.42f + 0.16f * breath),
+                        palette.accent.copy(alpha = 0.16f + 0.08f * breath),
+                        palette.accent.copy(alpha = 0f)
+                    ),
+                    center = Offset(cx, cy),
+                    radius = coreRingR * 0.72f
+                ),
+                radius = coreRingR * 0.72f,
+                center = Offset(cx, cy)
+            )
+
+            // Luminous golden bindu core
+            drawCircle(
+                color = palette.accent,
+                radius = coreRingR * 0.20f * (0.94f + 0.10f * breath),
                 center = Offset(cx, cy)
             )
             drawCircle(
-                color = palette.background,
-                radius = innerR * 0.055f,
+                color = palette.gold,
+                radius = coreRingR * 0.12f * (0.95f + 0.08f * breath),
+                center = Offset(cx, cy)
+            )
+            drawCircle(
+                color = palette.textPrimary.copy(alpha = 0.85f),
+                radius = coreRingR * 0.045f,
                 center = Offset(cx, cy)
             )
         }

@@ -6,10 +6,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -51,10 +52,12 @@ import io.github.mthanki.nimesha.ui.theme.LocalNimeshaPalette
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
-private val MONTH_FMT = DateTimeFormatter.ofPattern("MMMM yyyy")
-private val DAY_HEADERS = listOf("Su", "Mo", "Tu", "We", "Th", "Fr", "Sa")
+private val MONTH_FMT = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
+private val SELECTED_DATE_FMT = DateTimeFormatter.ofPattern("EEE, d MMM yyyy", Locale.ENGLISH)
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CalendarScreen(
     month: YearMonth,
@@ -101,7 +104,7 @@ fun CalendarScreen(
                         Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, "Next month", tint = p.textPrimary)
                     }
                 }
-                PillChip(text = "Today", selected = false, onClick = onJumpToday)
+                PillChip(text = VedicStrings.label("today", lang), selected = false, onClick = onJumpToday)
             }
         }
 
@@ -109,9 +112,9 @@ fun CalendarScreen(
         item {
             NimeshaCard {
                 Row(modifier = Modifier.fillMaxWidth()) {
-                    DAY_HEADERS.forEach { d ->
+                    for (d in 0..6) {
                         Text(
-                            text = d,
+                            text = VedicStrings.weekdayShort(d, lang),
                             modifier = Modifier.weight(1f),
                             color = p.textSecondary,
                             fontSize = 11.sp,
@@ -168,14 +171,16 @@ fun CalendarScreen(
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    LegendDot(p.accent, "Ekadashi")
-                    LegendDot(p.gold, "Purnima")
-                    LegendDot(p.neutral, "Amavasya")
-                    LegendDot(p.auspicious, "Pradosh")
+                    LegendDot(p.accent, VedicStrings.label("ekadashi", lang))
+                    LegendDot(p.gold, VedicStrings.label("purnima", lang))
+                    LegendDot(p.neutral, VedicStrings.label("amavasya", lang))
+                    LegendDot(p.auspicious, VedicStrings.label("pradosh", lang))
+                    LegendDot(p.vermilion, VedicStrings.label("sankashti", lang))
                 }
             }
         }
@@ -186,7 +191,7 @@ fun CalendarScreen(
                 NimeshaCard(accentBorder = true) {
                     val maas = VedicStrings.maas(selectedSummary.maasIndex, selectedSummary.isAdhikMaas, lang)
                     SectionHeader(
-                        title = selectedDate.toString(),
+                        title = SELECTED_DATE_FMT.format(selectedDate),
                         trailing = maas
                     )
                     KeyValueRow(

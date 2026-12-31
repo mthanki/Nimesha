@@ -209,14 +209,14 @@ fun NowScreen(
                     Spacer(modifier = Modifier.height(4.dp))
 
                     val pulsePrimary = if (scale == TimeScale.PURANIC) {
-                        "Vishnu Purana 1.3 · %.1f ms / Nimesha".format(snapshot.puranicTime.avgNimeshaMs)
+                        "${VedicStrings.label("vp_source", lang)} · %.1f ms / ${VedicStrings.label("nimesha", lang)}".format(snapshot.puranicTime.avgNimeshaMs)
                     } else {
-                        "Surya Siddhanta · %.0f ms / Vipala".format(snapshot.siddhanticTime.ahoratraDurationMs / 216_000.0)
+                        "${VedicStrings.label("ss_source", lang)} · %.0f ms / ${VedicStrings.label("vipala", lang)}".format(snapshot.siddhanticTime.ahoratraDurationMs / 216_000.0)
                     }
                     val pulseCounter = if (scale == TimeScale.PURANIC) {
-                        "%,d / 405,000 Nimeshas".format(snapshot.puranicTime.totalNimeshas)
+                        "%,d / 405,000 ${VedicStrings.label("nimeshas_unit", lang)}".format(snapshot.puranicTime.totalNimeshas)
                     } else {
-                        "%,d / 216,000 Vipalas".format(snapshot.siddhanticTime.totalVipalas)
+                        "%,d / 216,000 ${VedicStrings.label("vipalas_unit", lang)}".format(snapshot.siddhanticTime.totalVipalas)
                     }
                     Text(
                         text = pulsePrimary,
@@ -264,7 +264,7 @@ fun NowScreen(
                     if (snapshot.vedicDate != snapshot.civilDate) {
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Pre-sunrise: Vara & Ahoratra remain on ${snapshot.vedicDate} (${VedicStrings.vara(snapshot.varaIndex, lang)})",
+                            text = "${VedicStrings.label("pre_sunrise_prefix", lang)} ${snapshot.vedicDate} (${VedicStrings.vara(snapshot.varaIndex, lang)})",
                             color = p.gold,
                             fontSize = 10.5.sp,
                             maxLines = 2
@@ -361,11 +361,19 @@ fun NowScreen(
 
         // Samvat & Calendar Era Card
         item {
-            val samvatLabel = if (prefs.panchang.samvatSystem == SamvatSystem.KARTIKADI) "Kartikadi" else "Chaitradi"
-            val maasLabel = if (prefs.panchang.maasSystem == MaasSystem.AMANTA) "Amanta" else "Purnimanta"
+            val samvatLabel = if (prefs.panchang.samvatSystem == SamvatSystem.KARTIKADI) {
+                VedicStrings.label("kartikadi", lang)
+            } else {
+                VedicStrings.label("chaitradi", lang)
+            }
+            val maasLabel = if (prefs.panchang.maasSystem == MaasSystem.AMANTA) {
+                VedicStrings.label("amanta", lang)
+            } else {
+                VedicStrings.label("purnimanta", lang)
+            }
             NimeshaCard {
                 SectionHeader(
-                    title = "${VedicStrings.label("vikram_samvat", lang)} & Era",
+                    title = VedicStrings.label("era_header", lang),
                     trailing = "$samvatLabel · $maasLabel"
                 )
                 val maasName = VedicStrings.maas(
@@ -399,7 +407,7 @@ fun NowScreen(
         item {
             val until = VedicStrings.label("until", lang)
             NimeshaCard {
-                SectionHeader(title = "Panchang", trailing = snapshot.vedicDate.toString())
+                SectionHeader(title = VedicStrings.label("panchang", lang), trailing = snapshot.vedicDate.toString())
                 KeyValueRow(
                     label = VedicStrings.label("tithi", lang),
                     value = VedicStrings.tithiShort(snapshot.tithi, lang),
@@ -425,7 +433,7 @@ fun NowScreen(
                     sub = "$until ${formatTime(snapshot.karanaEnd, zone)}"
                 )
                 KeyValueRow(
-                    label = "Rashi (Sun / Moon)",
+                    label = VedicStrings.label("rashi_sun_moon", lang),
                     value = "${VedicStrings.rashi(snapshot.solarRashiIndex, lang)} / ${VedicStrings.rashi(snapshot.lunarRashiIndex, lang)}"
                 )
                 KeyValueRow(
@@ -442,7 +450,7 @@ fun NowScreen(
         // Sacred & Caution Windows
         item {
             NimeshaCard {
-                SectionHeader(title = "Sacred & Caution Windows")
+                SectionHeader(title = VedicStrings.label("sacred_windows", lang))
                 KeyValueRow(
                     label = VedicStrings.label("brahma_muhurta", lang),
                     value = "${formatTime(snapshot.brahmaMuhurta.start, zone)}–${formatTime(snapshot.brahmaMuhurta.end, zone)}",
@@ -476,7 +484,11 @@ fun NowScreen(
 
         // Vrat & Observances Card
         item {
-            val trad = if (prefs.panchang.ekadashiTradition == EkadashiTradition.SMARTA) "Smarta" else "Vaishnava"
+            val trad = if (prefs.panchang.ekadashiTradition == EkadashiTradition.SMARTA) {
+                VedicStrings.label("smarta", lang)
+            } else {
+                VedicStrings.label("vaishnava", lang)
+            }
             NimeshaCard {
                 SectionHeader(title = VedicStrings.label("vrat_today", lang), trailing = trad)
                 if (snapshot.vratMarkers.isEmpty()) {

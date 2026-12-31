@@ -147,7 +147,11 @@ fun DeskClockScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             PillChip(
-                text = if (scale == TimeScale.PURANIC) "Switch to Ghati" else "Switch to Nimesha",
+                text = if (scale == TimeScale.PURANIC) {
+                    VedicStrings.label("switch_ghati", lang)
+                } else {
+                    VedicStrings.label("switch_nimesha", lang)
+                },
                 selected = false,
                 onClick = {
                     onToggleScale(if (scale == TimeScale.PURANIC) TimeScale.SIDDHANTIC else TimeScale.PURANIC)
@@ -161,7 +165,7 @@ fun DeskClockScreen(
             )
             Spacer(modifier = Modifier.padding(horizontal = 6.dp))
             PillChip(
-                text = "Exit",
+                text = VedicStrings.label("exit", lang),
                 selected = true,
                 onClick = onClose
             )

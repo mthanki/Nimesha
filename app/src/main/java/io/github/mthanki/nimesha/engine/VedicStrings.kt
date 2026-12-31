@@ -400,6 +400,43 @@ object VedicStrings {
         "day" -> pick(lang, "Day", "दिन", "દિવસ", "दिनम्")
         "night" -> pick(lang, "Night", "रात्रि", "રાત્રિ", "रात्रिः")
         "vs_short" -> pick(lang, "VS", "वि.सं.", "વિ.સં.", "वि.सं.")
+        "era_header" -> pick(lang, "Samvat & Era", "संवत् एवं संवत्सर", "સંવત અને યુગ", "संवत्सरादि")
+        "kartikadi" -> pick(lang, "Kartikadi", "कार्तिकादि", "કારતકાદિ", "कार्तिकादि")
+        "chaitradi" -> pick(lang, "Chaitradi", "चैत्रादि", "ચૈત્રાદિ", "चैत्रादि")
+        "amanta" -> pick(lang, "Amanta", "अमांत", "અમાંત", "अमान्त")
+        "purnimanta" -> pick(lang, "Purnimanta", "पूर्णिमांत", "પૂર્ણિમાંત", "पूर्णिमान्त")
+        "panchang" -> pick(lang, "Panchang", "पंचांग", "પંચાંગ", "पञ्चाङ्गम्")
+        "rashi_sun_moon" -> pick(lang, "Rashi (Sun / Moon)", "राशि (सूर्य / चन्द्र)", "રાશિ (સૂર્ય / ચંદ્ર)", "राशिः (सूर्य/चन्द्र)")
+        "sacred_windows" -> pick(lang, "Sacred & Caution Windows", "शुभ एवं अशुभ काल", "શુભ અને અશુભ કાળ", "शुभाशुभकालाः")
+        "smarta" -> pick(lang, "Smarta", "स्मार्त", "સ્માર્ત", "स्मार्त")
+        "vaishnava" -> pick(lang, "Vaishnava", "वैष्णव", "વૈષ્ણવ", "वैष्णव")
+        "vp_source" -> pick(lang, "Vishnu Purana 1.3", "विष्णु पुराण १.३", "વિષ્ણુ પુરાણ ૧.૩", "विष्णुपुराणम् १.३")
+        "ss_source" -> pick(lang, "Surya Siddhanta", "सूर्य सिद्धान्त", "સૂર્ય સિદ્ધાંત", "सूर्यसिद्धान्तः")
+        "nimeshas_unit" -> pick(lang, "Nimeshas", "निमेष", "નિમેષ", "निमेषाः")
+        "vipalas_unit" -> pick(lang, "Vipalas", "विपल", "વિપળ", "विपलानि")
+        "today" -> pick(lang, "Today", "आज", "આજે", "अद्य")
+        "ekadashi" -> pick(lang, "Ekadashi", "एकादशी", "એકાદશી", "एकादशी")
+        "purnima" -> pick(lang, "Purnima", "पूर्णिमा", "પૂનમ", "पूर्णिमा")
+        "amavasya" -> pick(lang, "Amavasya", "अमावस्या", "અમાસ", "अमावस्या")
+        "pradosh" -> pick(lang, "Pradosh", "प्रदोष", "પ્રદોષ", "प्रदोषः")
+        "sankashti" -> pick(lang, "Sankashti", "संकष्टी", "સંકષ્ટી", "सङ्कष्टी")
+        "now_badge" -> pick(lang, "NOW", "अभी", "અત્યારે", "अद्य")
+        "abhijit_badge" -> pick(lang, "ABHIJIT", "अभिजित्", "અભિજિત્", "अभिजित्")
+        "brahma_badge" -> pick(lang, "BRAHMA", "ब्रह्म", "બ્રહ્મ", "ब्रह्म")
+        "switch_ghati" -> pick(lang, "Switch to Ghati", "घटी देखें", "ઘટી જુઓ", "घटीं पश्य")
+        "switch_nimesha" -> pick(lang, "Switch to Nimesha", "निमेष देखें", "નિમેષ જુઓ", "निमेषं पश्य")
+        "exit" -> pick(lang, "Exit", "बाहर", "બહાર", "निर्गच्छ")
+        "pre_sunrise_prefix" -> pick(lang, "Pre-sunrise: Vara stays on", "सूर्योदय पूर्व: वार", "સૂર્યોદય પહેલા: વાર", "सूर्योदयात् पूर्वम्:")
         else -> key
+    }
+
+    fun weekdayShort(dayIndexSun0: Int, lang: Language): String {
+        val i = dayIndexSun0.coerceIn(0, 6)
+        return when (lang) {
+            Language.EN -> arrayOf("Su", "Mo", "Tu", "We", "Th", "Fr", "Sa")[i]
+            Language.HI -> arrayOf("रवि", "सोम", "मंग", "बुध", "गुरु", "शुक्र", "शनि")[i]
+            Language.GU -> arrayOf("રવિ", "સોમ", "મંગ", "બુધ", "ગુરુ", "શુક્ર", "શનિ")[i]
+            Language.SA -> arrayOf("रवि", "सोम", "भौम", "बुध", "गुरु", "शुक्र", "शनि")[i]
+        }
     }
 }

@@ -90,10 +90,10 @@ fun TimelineScreen(
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            PillChip("Muhurta", selected = selectedTab == 0, onClick = { selectedTab = 0 })
-            PillChip("Choghadiya", selected = selectedTab == 1, onClick = { selectedTab = 1 })
-            PillChip("Hora", selected = selectedTab == 2, onClick = { selectedTab = 2 })
-            PillChip("Prahar", selected = selectedTab == 3, onClick = { selectedTab = 3 })
+            PillChip(VedicStrings.label("muhurta", lang), selected = selectedTab == 0, onClick = { selectedTab = 0 })
+            PillChip(VedicStrings.label("choghadiya", lang), selected = selectedTab == 1, onClick = { selectedTab = 1 })
+            PillChip(VedicStrings.label("hora", lang), selected = selectedTab == 2, onClick = { selectedTab = 2 })
+            PillChip(VedicStrings.label("prahar", lang), selected = selectedTab == 3, onClick = { selectedTab = 3 })
         }
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -157,9 +157,9 @@ private fun TimelineRow(
     }
 
     val badge = when {
-        tab == 0 && item.isAbhijit -> "ABHIJIT"
-        tab == 0 && item.isBrahma -> "BRAHMA"
-        isNow -> "NOW"
+        tab == 0 && item.isAbhijit -> VedicStrings.label("abhijit_badge", lang)
+        tab == 0 && item.isBrahma -> VedicStrings.label("brahma_badge", lang)
+        isNow -> VedicStrings.label("now_badge", lang)
         else -> null
     }
 

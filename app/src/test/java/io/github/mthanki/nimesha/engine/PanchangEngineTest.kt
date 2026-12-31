@@ -154,4 +154,22 @@ class PanchangEngineTest {
         assertEquals(7, newYear.amantaMaasIndex) // Kartika Shukla Pratipada
         assertTrue("Expected Bestu Varsh on 2026-11-10, got ${newYear.vratMarkers}", newYear.vratMarkers.any { it.titleKey == "bestu_varsh" })
     }
+
+    @Test
+    fun dec9And10_2026VriddhiPratipadaVerified() {
+        // Real astronomical Vriddhi Tithi: Margashirsha Shukla Pratipada begins
+        // Dec 9, 2026 ~06:21 AM IST and ends Dec 10, 2026 ~08:46 AM IST, spanning both sunrises!
+        val dec9Solar = SolarEvents.compute(LocalDate.of(2026, 12, 9), ahmedabad.latitude, ahmedabad.longitude, ahmedabad.zoneId)
+        val dec10Solar = SolarEvents.compute(LocalDate.of(2026, 12, 10), ahmedabad.latitude, ahmedabad.longitude, ahmedabad.zoneId)
+
+        val t9 = PanchangEngine.computeTithi(Astronomy.instantToJd(dec9Solar.sunrise))
+        val t10 = PanchangEngine.computeTithi(Astronomy.instantToJd(dec10Solar.sunrise))
+        assertEquals("Dec 9 sunrise should be Shukla Pratipada (index 0)", 0, t9.index)
+        assertEquals("Dec 10 sunrise should also be Shukla Pratipada (index 0 - Vriddhi Tithi)", 0, t10.index)
+
+        val endIst = t9.end.atZone(ahmedabad.zoneId).toLocalTime()
+        val expectedEnd = LocalTime.of(8, 46)
+        val diffMin = kotlin.math.abs(Duration.between(expectedEnd, endIst).toMinutes())
+        assertTrue("Expected Shukla Pratipada end ~2026-12-10 08:46 IST, got $endIst (diff=${diffMin}m)", diffMin <= 5)
+    }
 }

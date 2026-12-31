@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="parchment_bg">#FAF4EA</color>
+    <color name="obsidian_bg">#12100E</color>
+    <color name="saffron">#D46A1C</color>
+    <color name="gold">#B98520</color>
+    <color name="vermilion">#B93A2B</color>
+    <color name="widget_text_dark">#F5ECE0</color>
+    <color name="widget_sub_dark">#C9B7A2</color>
+    <color name="widget_accent">#F29A49</color>
+    <color name="widget_good">#78B87D</color>
+    <color name="widget_warn">#E57463</color>
+</resources>

@@ -1,0 +1,316 @@
+package io.github.mthanki.nimesha.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.mthanki.nimesha.data.UserPreferences
+import io.github.mthanki.nimesha.engine.CalendarDaySummary
+import io.github.mthanki.nimesha.engine.VedicStrings
+import io.github.mthanki.nimesha.engine.VratType
+import io.github.mthanki.nimesha.ui.components.KeyValueRow
+import io.github.mthanki.nimesha.ui.components.NimeshaCard
+import io.github.mthanki.nimesha.ui.components.PillChip
+import io.github.mthanki.nimesha.ui.components.SectionHeader
+import io.github.mthanki.nimesha.ui.components.formatTime
+import io.github.mthanki.nimesha.ui.theme.LocalNimeshaPalette
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+
+private val MONTH_FMT = DateTimeFormatter.ofPattern("MMMM yyyy")
+private val DAY_HEADERS = listOf("Su", "Mo", "Tu", "We", "Th", "Fr", "Sa")
+
+@Composable
+fun CalendarScreen(
+    month: YearMonth,
+    selectedDate: LocalDate,
+    summaries: List<CalendarDaySummary>,
+    loading: Boolean,
+    prefs: UserPreferences,
+    onShiftMonth: (Long) -> Unit,
+    onJumpToday: () -> Unit,
+    onSelectDate: (LocalDate) -> Unit
+) {
+    val p = LocalNimeshaPalette.current
+    val lang = prefs.panchang.language
+    val zone = prefs.panchang.city.zoneId
+    val today = LocalDate.now(zone)
+
+    val byDate = summaries.associateBy { it.date }
+    val selectedSummary = byDate[selectedDate]
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(p.background),
+        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { onShiftMonth(-1) }, modifier = Modifier.size(36.dp)) {
+                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, "Previous month", tint = p.textPrimary)
+                    }
+                    Text(
+                        text = MONTH_FMT.format(month),
+                        color = p.textPrimary,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    IconButton(onClick = { onShiftMonth(1) }, modifier = Modifier.size(36.dp)) {
+                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, "Next month", tint = p.textPrimary)
+                    }
+                }
+                PillChip(text = "Today", selected = false, onClick = onJumpToday)
+            }
+        }
+
+        // Weekday headers + grid
+        item {
+            NimeshaCard {
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    DAY_HEADERS.forEach { d ->
+                        Text(
+                            text = d,
+                            modifier = Modifier.weight(1f),
+                            color = p.textSecondary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+
+                if (loading && summaries.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(220.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = p.accent, modifier = Modifier.size(28.dp))
+                    }
+                } else {
+                    val firstDayOfWeek = month.atDay(1).dayOfWeek.value % 7 // Sun=0..Sat=6
+                    val totalCells = firstDayOfWeek + month.lengthOfMonth()
+                    val rows = (totalCells + 6) / 7
+
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        for (r in 0 until rows) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                for (c in 0 until 7) {
+                                    val cellIdx = r * 7 + c
+                                    val dayNum = cellIdx - firstDayOfWeek + 1
+                                    if (dayNum < 1 || dayNum > month.lengthOfMonth()) {
+                                        Spacer(modifier = Modifier.weight(1f))
+                                    } else {
+                                        val date = month.atDay(dayNum)
+                                        val summary = byDate[date]
+                                        val isSelected = date == selectedDate
+                                        val isToday = date == today
+                                        DayCell(
+                                            dayNum = dayNum,
+                                            summary = summary,
+                                            isSelected = isSelected,
+                                            isToday = isToday,
+                                            onClick = { onSelectDate(date) },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    LegendDot(p.accent, "Ekadashi")
+                    LegendDot(p.gold, "Purnima")
+                    LegendDot(p.neutral, "Amavasya")
+                    LegendDot(p.auspicious, "Pradosh")
+                }
+            }
+        }
+
+        // Selected day details
+        item {
+            if (selectedSummary != null) {
+                NimeshaCard(accentBorder = true) {
+                    val maas = VedicStrings.maas(selectedSummary.maasIndex, selectedSummary.isAdhikMaas, lang)
+                    SectionHeader(
+                        title = selectedDate.toString(),
+                        trailing = maas
+                    )
+                    KeyValueRow(
+                        label = VedicStrings.label("tithi", lang),
+                        value = VedicStrings.tithiShort(selectedSummary.tithi, lang),
+                        sub = "${VedicStrings.label("until", lang)} ${formatTime(selectedSummary.tithi.end, zone)}"
+                    )
+                    KeyValueRow(
+                        label = VedicStrings.label("nakshatra", lang),
+                        value = "${VedicStrings.nakshatra(selectedSummary.nakshatra.index, lang)} (P${selectedSummary.nakshatra.pada})",
+                        sub = "${VedicStrings.label("until", lang)} ${formatTime(selectedSummary.nakshatra.end, zone)}"
+                    )
+                    KeyValueRow(
+                        label = "${VedicStrings.label("sunrise", lang)} / ${VedicStrings.label("sunset", lang)}",
+                        value = "${formatTime(selectedSummary.sunrise, zone)} / ${formatTime(selectedSummary.sunset, zone)}"
+                    )
+                    if (selectedSummary.vratMarkers.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        selectedSummary.vratMarkers.forEach { m ->
+                            val c = when (m.type) {
+                                VratType.EKADASHI -> p.accent
+                                VratType.PURNIMA, VratType.FESTIVAL -> p.gold
+                                VratType.AMAVASYA -> p.neutral
+                                VratType.PRADOSH -> p.auspicious
+                                VratType.SANKASHTI -> p.vermilion
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(vertical = 2.dp)
+                            ) {
+                                Box(modifier = Modifier.size(7.dp).background(c, CircleShape))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = VedicStrings.vratTitle(m.titleKey, lang) +
+                                        (m.subtitle?.let { " · $it" } ?: ""),
+                                    color = p.textPrimary,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayCell(
+    dayNum: Int,
+    summary: CalendarDaySummary?,
+    isSelected: Boolean,
+    isToday: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val p = LocalNimeshaPalette.current
+    val bg = when {
+        isSelected -> p.accent.copy(alpha = 0.22f)
+        isToday -> p.surfaceElevated
+        else -> Color.Transparent
+    }
+    val borderColor = when {
+        isSelected -> p.accent
+        isToday -> p.gold.copy(alpha = 0.6f)
+        else -> Color.Transparent
+    }
+    Surface(
+        modifier = modifier
+            .aspectRatio(0.92f)
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(10.dp),
+        color = bg,
+        border = if (borderColor != Color.Transparent) BorderStroke(1.dp, borderColor) else null
+    ) {
+        Column(
+            modifier = Modifier.padding(2.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = "$dayNum",
+                color = if (isSelected) p.accent else p.textPrimary,
+                fontSize = 12.5.sp,
+                fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Normal
+            )
+            if (summary != null) {
+                val tTag = if (summary.tithi.index == 14) "P"
+                else if (summary.tithi.index == 29) "A"
+                else "${summary.tithi.numberInPaksha}"
+                Text(
+                    text = tTag,
+                    color = p.textSecondary,
+                    fontSize = 8.5.sp,
+                    maxLines = 1
+                )
+                if (summary.vratMarkers.isNotEmpty()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        summary.vratMarkers.take(3).forEach { m ->
+                            val c = when (m.type) {
+                                VratType.EKADASHI -> p.accent
+                                VratType.PURNIMA, VratType.FESTIVAL -> p.gold
+                                VratType.AMAVASYA -> p.neutral
+                                VratType.PRADOSH -> p.auspicious
+                                VratType.SANKASHTI -> p.vermilion
+                            }
+                            Box(modifier = Modifier.size(4.5.dp).background(c, CircleShape))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LegendDot(color: Color, label: String) {
+    val p = LocalNimeshaPalette.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(modifier = Modifier.size(6.dp).background(color, CircleShape))
+        Spacer(modifier = Modifier.width(3.dp))
+        Text(text = label, color = p.textSecondary, fontSize = 9.5.sp, maxLines = 1)
+    }
+}

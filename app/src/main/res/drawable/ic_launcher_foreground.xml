@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer golden Muhurta ring -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M54,20A34,34 0,1 1,53.99 20"
+        android:strokeWidth="2.4"
+        android:strokeColor="#E8A44C" />
+    <!-- 12 subtle radial tick marks -->
+    <path
+        android:pathData="M54,15 L54,21 M54,87 L54,93 M15,54 L21,54 M87,54 L93,54 M26.4,26.4 L30.7,30.7 M77.3,77.3 L81.6,81.6 M81.6,26.4 L77.3,30.7 M30.7,77.3 L26.4,81.6"
+        android:strokeWidth="2"
+        android:strokeColor="#C87528"
+        android:strokeLineCap="round" />
+    <!-- Nimesha eye / blink almond contour -->
+    <path
+        android:fillColor="#D46A1C"
+        android:fillAlpha="0.24"
+        android:pathData="M24,54 Q54,30 84,54 Q54,78 24,54 Z"
+        android:strokeWidth="2.8"
+        android:strokeColor="#F4B25B" />
+    <!-- Inner golden iris -->
+    <path
+        android:fillColor="#F4B25B"
+        android:pathData="M54,54m-9,0a9,9 0,1 1,18 0a9,9 0,1 1,-18 0" />
+    <!-- Center bindu -->
+    <path
+        android:fillColor="#1A120C"
+        android:pathData="M54,54m-3.2,0a3.2,3.2 0,1 1,6.4 0a3.2,3.2 0,1 1,-6.4 0" />
+</vector>

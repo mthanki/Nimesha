@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nimesha</string>
+    <string name="widget_compact_label">Nimesha · Compact (4×1)</string>
+    <string name="widget_compact_desc">Maas · Tithi, current Muhurta/Choghadiya, live countdown, sunrise/sunset.</string>
+    <string name="widget_full_label">Nimesha · Vedic Card (4×2)</string>
+    <string name="widget_full_desc">Samvat, Ayana, Ritu, Maas, Tithi, Vara, Nakshatra, Muhurta, Choghadiya, Ghati/Kala, Rahu Kaal.</string>
+    <string name="dream_label">Nimesha Desk Clock</string>
+</resources>

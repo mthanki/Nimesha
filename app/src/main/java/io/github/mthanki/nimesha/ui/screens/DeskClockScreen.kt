@@ -110,7 +110,6 @@ fun DeskClockScreen(
                 clockFormat = prefs.panchang.clockFormat,
                 language = lang,
                 onCycleHeroMode = onCycleHeroMode,
-                onExplainActiveMode = {},
                 compactDeskMode = true
             )
             Spacer(modifier = Modifier.height(8.dp))

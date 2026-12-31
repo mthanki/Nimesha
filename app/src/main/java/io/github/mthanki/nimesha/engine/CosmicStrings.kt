@@ -22,6 +22,14 @@ object CosmicStrings {
         HeroMode.NIMESHA -> pick(lang, "Live Nimesha", "लाइव निमेष", "લાઈવ નિમેષ", "प्रत्यक्षनिमेषः")
     }
 
+    fun learnAbout(mode: HeroMode, lang: Language): String = when (mode) {
+        HeroMode.MUHURTA -> pick(lang, "Learn about Muhurta", "मुहूर्त के बारे में जानें", "મુહૂર્ત વિશે જાણો", "मुहूर्तविषये जानन्तु")
+        HeroMode.PRAHAR_CHOGHADIYA -> pick(lang, "Learn about Choghadiya & Prahar", "चौघड़िया व प्रहर जानें", "ચોઘડિયા અને પ્રહર જાણો", "चतुर्घटिकाप्रहरौ जानन्तु")
+        HeroMode.KALA -> pick(lang, "Learn about Kala", "कला के बारे में जानें", "કલા વિશે જાણો", "कलाविषये जानन्तु")
+        HeroMode.GHATI_PALA -> pick(lang, "Learn about Ghati : Pala", "घटी : पल जानें", "ઘટી : પળ જાણો", "घटीपलविषये जानन्तु")
+        HeroMode.NIMESHA -> pick(lang, "Learn about Nimesha", "निमेष के बारे में जानें", "નિમેષ વિશે જાણો", "निमेषविषये जानन्तु")
+    }
+
     fun heroModeHint(lang: Language): String = pick(
         lang,
         "Tap to cycle",

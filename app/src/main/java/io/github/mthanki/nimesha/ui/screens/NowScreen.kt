@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,6 +27,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.ScreenRotation
@@ -46,6 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.mthanki.nimesha.data.UserPreferences
+import io.github.mthanki.nimesha.engine.CosmicStrings
 import io.github.mthanki.nimesha.engine.EkadashiTradition
 import io.github.mthanki.nimesha.engine.GuideTopic
 import io.github.mthanki.nimesha.engine.HeroMode
@@ -185,81 +188,122 @@ fun NowScreen(
             }
         }
 
-        // Calm-to-cosmic tap-to-cycle Hero Clock Card (subtle accent border reserved for hero)
+        // Calm-to-cosmic tap-to-cycle Hero Clock Card with full-bleed divided card footer
         item {
-            NimeshaCard(accentBorder = true) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    HeroClockContent(
-                        snapshot = snapshot,
-                        heroMode = prefs.heroMode,
-                        timeScale = scale,
-                        clockFormat = fmt,
-                        language = lang,
-                        onCycleHeroMode = onCycleHeroMode,
-                        onExplainActiveMode = {
-                            val target = when (prefs.heroMode) {
-                                HeroMode.MUHURTA -> ExplainerTarget.Term(
-                                    VedicMeanings.muhurta(snapshot.currentMuhurta.nameIndex, lang)
-                                )
-                                HeroMode.PRAHAR_CHOGHADIYA -> ExplainerTarget.Term(
-                                    VedicMeanings.choghadiya(snapshot.currentChoghadiya.nameIndex, lang)
-                                )
-                                HeroMode.KALA -> ExplainerTarget.Topic(GuideTopic.TIME_PURANIC)
-                                HeroMode.GHATI_PALA -> ExplainerTarget.Topic(GuideTopic.TIME_SIDDHANTIC)
-                                HeroMode.NIMESHA -> ExplainerTarget.Topic(
-                                    if (scale == TimeScale.PURANIC) GuideTopic.TIME_PURANIC
-                                    else GuideTopic.TIME_SIDDHANTIC
-                                )
-                            }
-                            onExplain(target)
-                        }
+            val openActiveModeExplainer = {
+                val target = when (prefs.heroMode) {
+                    HeroMode.MUHURTA -> ExplainerTarget.Term(
+                        VedicMeanings.muhurta(snapshot.currentMuhurta.nameIndex, lang)
                     )
+                    HeroMode.PRAHAR_CHOGHADIYA -> ExplainerTarget.Term(
+                        VedicMeanings.choghadiya(snapshot.currentChoghadiya.nameIndex, lang)
+                    )
+                    HeroMode.KALA -> ExplainerTarget.Topic(GuideTopic.TIME_PURANIC)
+                    HeroMode.GHATI_PALA -> ExplainerTarget.Topic(GuideTopic.TIME_SIDDHANTIC)
+                    HeroMode.NIMESHA -> ExplainerTarget.Topic(
+                        if (scale == TimeScale.PURANIC) GuideTopic.TIME_PURANIC
+                        else GuideTopic.TIME_SIDDHANTIC
+                    )
+                }
+                onExplain(target)
+            }
+            val heroShape = RoundedCornerShape(22.dp)
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(heroShape),
+                shape = heroShape,
+                color = p.surface,
+                tonalElevation = 3.dp,
+                border = BorderStroke(1.dp, p.accent.copy(alpha = 0.36f))
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        HeroClockContent(
+                            snapshot = snapshot,
+                            heroMode = prefs.heroMode,
+                            timeScale = scale,
+                            clockFormat = fmt,
+                            language = lang,
+                            onCycleHeroMode = onCycleHeroMode
+                        )
 
-                    Spacer(modifier = Modifier.height(10.dp))
-                    HorizontalDivider(color = p.border.copy(alpha = 0.6f))
-                    Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
+                        HorizontalDivider(color = p.border.copy(alpha = 0.6f))
+                        Spacer(modifier = Modifier.height(8.dp))
 
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { onExplain(ExplainerTarget.Topic(GuideTopic.VARA_SUNRISE)) }
+                                .padding(horizontal = 4.dp, vertical = 2.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "↑ ${formatTime(snapshot.ahoratraSunrise, zone, fmt)}",
+                                color = p.gold,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = if (snapshot.isDaytime) VedicStrings.label("day", lang) else VedicStrings.label("night", lang),
+                                color = p.textSecondary,
+                                fontSize = 12.sp,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = "↓ ${formatTime(snapshot.ahoratraSunset, zone, fmt)}",
+                                color = p.vermilion,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1
+                            )
+                        }
+
+                        if (snapshot.vedicDate != snapshot.civilDate) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "${VedicStrings.label("pre_sunrise_prefix", lang)} ${snapshot.vedicDate} (${VedicStrings.vara(snapshot.varaIndex, lang)})",
+                                color = p.gold,
+                                fontSize = 12.sp,
+                                maxLines = 2
+                            )
+                        }
+                    }
+
+                    // Full-bleed edge-to-edge divided footer (ripple clipped cleanly to card bottom corners)
+                    HorizontalDivider(color = p.border.copy(alpha = 0.50f))
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable { onExplain(ExplainerTarget.Topic(GuideTopic.VARA_SUNRISE)) }
-                            .padding(horizontal = 4.dp, vertical = 2.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                            .heightIn(min = 48.dp)
+                            .clickable(onClick = openActiveModeExplainer)
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "↑ ${formatTime(snapshot.ahoratraSunrise, zone, fmt)}",
-                            color = p.gold,
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
+                            contentDescription = null,
+                            tint = p.textSecondary.copy(alpha = 0.72f),
+                            modifier = Modifier.size(15.dp)
                         )
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = if (snapshot.isDaytime) VedicStrings.label("day", lang) else VedicStrings.label("night", lang),
-                            color = p.textSecondary,
+                            text = CosmicStrings.learnAbout(prefs.heroMode, lang),
+                            color = p.textSecondary.copy(alpha = 0.80f),
                             fontSize = 12.sp,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = "↓ ${formatTime(snapshot.ahoratraSunset, zone, fmt)}",
-                            color = p.vermilion,
-                            fontSize = 12.5.sp,
                             fontWeight = FontWeight.Medium,
-                            maxLines = 1
-                        )
-                    }
-
-                    if (snapshot.vedicDate != snapshot.civilDate) {
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "${VedicStrings.label("pre_sunrise_prefix", lang)} ${snapshot.vedicDate} (${VedicStrings.vara(snapshot.varaIndex, lang)})",
-                            color = p.gold,
-                            fontSize = 12.sp,
-                            maxLines = 2
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }

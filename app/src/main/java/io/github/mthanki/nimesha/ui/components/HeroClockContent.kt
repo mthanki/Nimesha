@@ -15,16 +15,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +44,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -64,12 +63,12 @@ import kotlinx.coroutines.isActive
 import java.time.Instant
 
 /**
- * Serene, fixed-height tap-to-cycle Hero timepiece shared by NowScreen and DeskClockScreen.
- * - Fixed content height prevents ANY vertical jump or card resize when cycling across all 5 views.
- * - No top segmented bar (Puranic/Siddhantic lives cleanly in Settings!).
- * - Every slow view (Muhurta, Choghadiya/Prahar, Kala, Ghati:Pala) features a live 1 Hz creeping
- *   progress arc and countdown so every mode feels calm AND visibly alive.
- * - Subtle top-right `?` button (48 dp target) opens the explainer for the active hero mode.
+ * Serene, anti-anxiety, fixed-height tap-to-cycle Hero timepiece shared by NowScreen & DeskClockScreen.
+ * - Default view #1 ([HeroMode.MUHURTA]) shows ONLY Muhurta with calm minute-only remaining text
+ *   (no racing `:ss` clock anxiety!). [HeroMode.PRAHAR_CHOGHADIYA] also uses calm minutes only.
+ * - Primary focal value sits strictly on the geometric dead-center (cx, cy) of every circle
+ *   via [DeadCenterArcContent] — never pushed off-center by sub-labels underneath!
+ * - Zero top-right `?` clutter (NowScreen renders a calm centered bottom `? Learn about ...` row).
  */
 @Composable
 fun HeroClockContent(
@@ -79,7 +78,6 @@ fun HeroClockContent(
     clockFormat: ClockFormat,
     language: Language,
     onCycleHeroMode: () -> Unit,
-    onExplainActiveMode: () -> Unit,
     compactDeskMode: Boolean = false,
     modifier: Modifier = Modifier
 ) {
@@ -89,318 +87,284 @@ fun HeroClockContent(
     val zone = snapshot.city.zoneId
 
     val primarySize: TextUnit = if (compactDeskMode) 64.sp else 36.sp
-    val dialSize: Dp = if (compactDeskMode) 144.dp else 156.dp
-    val stageHeight: Dp = if (compactDeskMode) 236.dp else 274.dp
+    val dialSize: Dp = if (compactDeskMode) 144.dp else 158.dp
+    val stageHeight: Dp = if (compactDeskMode) 236.dp else 268.dp
 
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-            // Main tappable fixed-height stage (zero vertical shift between modes!)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(stageHeight)
-                    .clip(RoundedCornerShape(18.dp))
-                    .clickable(
-                        interactionSource = interaction,
-                        indication = null
-                    ) {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onCycleHeroMode()
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                AnimatedContent(
-                    targetState = heroMode,
-                    transitionSpec = {
-                        fadeIn(tween(220)).togetherWith(fadeOut(tween(160)))
-                    },
-                    contentAlignment = Alignment.Center,
-                    label = "hero_mode"
-                ) { mode ->
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        when (mode) {
-                            HeroMode.MUHURTA -> {
-                                val muh = snapshot.currentMuhurta
-                                val muhNumber = muh.index + 1
-                                val muhName = VedicStrings.muhurta(muh.nameIndex, language)
-                                LiveIntervalArc(
-                                    start = muh.start,
-                                    end = muh.end,
-                                    accentColor = p.accent,
-                                    trackColor = p.border.copy(alpha = 0.45f),
-                                    size = dialSize
-                                ) { remSec ->
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(
-                                            text = "$muhNumber / 30",
-                                            color = p.textPrimary,
-                                            fontSize = if (compactDeskMode) 34.sp else 28.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            fontFamily = FontFamily.Monospace,
-                                            style = TextStyle(fontFeatureSettings = "tnum")
-                                        )
-                                        Text(
-                                            text = if (muh.isDay) VedicStrings.label("day", language) else VedicStrings.label("night", language),
-                                            color = p.textSecondary,
-                                            fontSize = 12.sp
-                                        )
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        Text(
-                                            text = formatMmSs(remSec),
-                                            color = p.accent,
-                                            fontSize = 12.sp,
-                                            fontFamily = FontFamily.Monospace,
-                                            fontWeight = FontWeight.SemiBold,
-                                            style = TextStyle(fontFeatureSettings = "tnum")
-                                        )
-                                    }
-                                }
-                                Spacer(modifier = Modifier.height(10.dp))
-                                Text(
-                                    text = muhName,
-                                    color = p.textPrimary,
-                                    fontSize = if (compactDeskMode) 30.sp else 27.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(stageHeight)
+                .clip(RoundedCornerShape(18.dp))
+                .clickable(
+                    interactionSource = interaction,
+                    indication = null
+                ) {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onCycleHeroMode()
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            AnimatedContent(
+                targetState = heroMode,
+                transitionSpec = {
+                    fadeIn(tween(220)).togetherWith(fadeOut(tween(160)))
+                },
+                contentAlignment = Alignment.Center,
+                label = "hero_mode"
+            ) { mode ->
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    when (mode) {
+                        // #1: Serene, anti-anxiety Muhurta-only view (calm minutes only, ZERO :ss!)
+                        HeroMode.MUHURTA -> {
+                            val muh = snapshot.currentMuhurta
+                            val muhNumber = muh.index + 1
+                            val muhName = VedicStrings.muhurta(muh.nameIndex, language)
+                            val halfLabel = if (muh.isDay) VedicStrings.label("day", language) else VedicStrings.label("night", language)
+
+                            LiveIntervalArc(
+                                start = muh.start,
+                                end = muh.end,
+                                tickEveryMs = 15_000L, // Calm creeping update — no racing seconds!
+                                accentColor = p.accent,
+                                trackColor = p.border.copy(alpha = 0.45f),
+                                size = dialSize
+                            ) { remSec ->
+                                val remMin = ((remSec + 59L) / 60L).coerceAtLeast(1L)
+                                DeadCenterArcContent(
+                                    primary = "${remMin}m",
+                                    primaryColor = p.textPrimary,
+                                    primarySize = if (compactDeskMode) 36.sp else 34.sp,
+                                    topHint = "$muhNumber / 30 · $halfLabel",
+                                    topColor = p.textSecondary,
+                                    bottomHint = CosmicStrings.leftSuffix(language),
+                                    bottomColor = p.accent
                                 )
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = muhName,
+                                color = p.textPrimary,
+                                fontSize = if (compactDeskMode) 30.sp else 27.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = formatRange(muh.start, muh.end, zone, clockFormat),
+                                color = p.textSecondary,
+                                fontSize = 12.5.sp,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1
+                            )
+                        }
+
+                        // #2: Calm Choghadiya & Prahar (minutes left, ZERO :ss!)
+                        HeroMode.PRAHAR_CHOGHADIYA -> {
+                            val chog = snapshot.currentChoghadiya
+                            val prahar = snapshot.currentPrahar
+                            val cColor = qualityColor(chog.quality)
+                            val chogName = VedicStrings.choghadiya(chog.nameIndex, language)
+                            val praharIdxInHalf = (prahar.index % 4) + 1
+                            val halfLabel = if (prahar.isDay) VedicStrings.label("day", language) else VedicStrings.label("night", language)
+
+                            LiveIntervalArc(
+                                start = chog.start,
+                                end = chog.end,
+                                tickEveryMs = 15_000L,
+                                accentColor = cColor,
+                                trackColor = p.border.copy(alpha = 0.45f),
+                                size = dialSize
+                            ) { remSec ->
+                                val remMin = ((remSec + 59L) / 60L).coerceAtLeast(1L)
+                                val sub = if (remMin >= 60L) {
+                                    "${remMin / 60L}h ${remMin % 60L}m ${CosmicStrings.leftSuffix(language)}"
+                                } else {
+                                    "${remMin}m ${CosmicStrings.leftSuffix(language)}"
+                                }
+                                DeadCenterArcContent(
+                                    primary = chogName,
+                                    primaryColor = cColor,
+                                    primarySize = if (compactDeskMode) 28.sp else 26.sp,
+                                    topHint = "${VedicStrings.label("prahar", language)} $praharIdxInHalf / 4",
+                                    topColor = p.textSecondary,
+                                    bottomHint = sub,
+                                    bottomColor = p.textSecondary
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = VedicStrings.prahar(prahar.index, language),
+                                color = p.textPrimary,
+                                fontSize = if (compactDeskMode) 19.sp else 17.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = "$halfLabel · ${formatRange(chog.start, chog.end, zone, clockFormat)}",
+                                color = p.textSecondary,
+                                fontSize = 12.sp,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1
+                            )
+                        }
+
+                        // #3: Meditative Muhurta : Kala (~96 s per Kala, live creeping arc & dead-center countdown)
+                        HeroMode.KALA -> {
+                            LiveUnitArc(
+                                ahoratraSunrise = snapshot.ahoratraSunrise,
+                                nextSunrise = snapshot.nextSunrise,
+                                unitsPerAhoratra = 900.0,
+                                accentColor = p.gold,
+                                trackColor = p.border.copy(alpha = 0.45f),
+                                size = if (compactDeskMode) 118.dp else 142.dp
+                            ) { remSec ->
+                                DeadCenterArcContent(
+                                    primary = formatMmSs(remSec),
+                                    primaryColor = p.gold,
+                                    primarySize = if (compactDeskMode) 26.sp else 28.sp,
+                                    bottomHint = CosmicStrings.leftSuffix(language),
+                                    bottomColor = p.textSecondary,
+                                    bottomOffsetDp = 28.dp
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(12.dp))
+                            LiveVedicPairDigits(
+                                ahoratraSunrise = snapshot.ahoratraSunrise,
+                                nextSunrise = snapshot.nextSunrise,
+                                usePuranicKala = true,
+                                color = p.textPrimary,
+                                fontSize = if (compactDeskMode) 60.sp else 44.sp,
+                                letterSpacing = 2.5.sp
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "${VedicStrings.label("muhurta", language)} : ${VedicStrings.label("kala", language)} · ~96 s / ${VedicStrings.label("kala", language)}",
+                                color = p.accent,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        // #4: Siddhantic Ghati : Pala (~24 s per Pala, live creeping arc & dead-center `17s`)
+                        HeroMode.GHATI_PALA -> {
+                            LiveUnitArc(
+                                ahoratraSunrise = snapshot.ahoratraSunrise,
+                                nextSunrise = snapshot.nextSunrise,
+                                unitsPerAhoratra = 3_600.0,
+                                accentColor = p.accent,
+                                trackColor = p.border.copy(alpha = 0.45f),
+                                size = if (compactDeskMode) 118.dp else 142.dp
+                            ) { remSec ->
+                                DeadCenterArcContent(
+                                    primary = "${remSec}s",
+                                    primaryColor = p.accent,
+                                    primarySize = if (compactDeskMode) 28.sp else 30.sp,
+                                    bottomHint = CosmicStrings.leftSuffix(language),
+                                    bottomColor = p.textSecondary,
+                                    bottomOffsetDp = 28.dp
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(12.dp))
+                            LiveVedicPairDigits(
+                                ahoratraSunrise = snapshot.ahoratraSunrise,
+                                nextSunrise = snapshot.nextSunrise,
+                                usePuranicKala = false,
+                                color = p.textPrimary,
+                                fontSize = if (compactDeskMode) 60.sp else 44.sp,
+                                letterSpacing = 2.5.sp
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "${VedicStrings.label("ghati", language)} : ${VedicStrings.label("pala", language)} · ~24 s / ${VedicStrings.label("pala", language)}",
+                                color = p.accent,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        // #5: Full Live Nimesha (classic concentric bindu dial + liquid vector morphing digits!)
+                        HeroMode.NIMESHA -> {
+                            if (!compactDeskMode) {
+                                NimeshaClockDial(
+                                    ahoratraSunriseMs = snapshot.ahoratraSunrise.toEpochMilli(),
+                                    nextSunriseMs = snapshot.nextSunrise.toEpochMilli(),
+                                    timeScale = timeScale,
+                                    size = 154.dp
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                            }
+                            LiveVedicDigits(
+                                ahoratraSunrise = snapshot.ahoratraSunrise,
+                                nextSunrise = snapshot.nextSunrise,
+                                timeScale = timeScale,
+                                color = p.textPrimary,
+                                fontSize = primarySize,
+                                letterSpacing = if (compactDeskMode) 3.sp else 1.5.sp
+                            )
+                            val unitLabels = if (timeScale == TimeScale.PURANIC) {
+                                "${VedicStrings.label("muhurta", language)} : ${VedicStrings.label("kala", language)} : ${VedicStrings.label("kashtha", language)} : ${VedicStrings.label("nimesha", language)}"
+                            } else {
+                                "${VedicStrings.label("ghati", language)} : ${VedicStrings.label("pala", language)} : ${VedicStrings.label("vipala", language)}"
+                            }
+                            Text(
+                                text = unitLabels,
+                                color = p.accent,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (!compactDeskMode) {
+                                val pulsePrimary = if (timeScale == TimeScale.PURANIC) {
+                                    "${VedicStrings.label("vp_source", language)} · %.1f ms / ${VedicStrings.label("nimesha", language)}".format(snapshot.puranicTime.avgNimeshaMs)
+                                } else {
+                                    "${VedicStrings.label("ss_source", language)} · %.0f ms / ${VedicStrings.label("vipala", language)}".format(snapshot.siddhanticTime.ahoratraDurationMs / 216_000.0)
+                                }
+                                val counterUnit = if (timeScale == TimeScale.PURANIC) {
+                                    VedicStrings.label("nimeshas_unit", language)
+                                } else {
+                                    VedicStrings.label("vipalas_unit", language)
+                                }
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
-                                    text = formatRange(muh.start, muh.end, zone, clockFormat),
-                                    color = p.textSecondary,
-                                    fontSize = 12.5.sp,
-                                    maxLines = 1
-                                )
-                            }
-
-                            HeroMode.PRAHAR_CHOGHADIYA -> {
-                                val chog = snapshot.currentChoghadiya
-                                val prahar = snapshot.currentPrahar
-                                val cColor = qualityColor(chog.quality)
-                                val chogName = VedicStrings.choghadiya(chog.nameIndex, language)
-                                val praharIdxInHalf = (prahar.index % 4) + 1
-                                val halfLabel = if (prahar.isDay) VedicStrings.label("day", language) else VedicStrings.label("night", language)
-
-                                LiveIntervalArc(
-                                    start = chog.start,
-                                    end = chog.end,
-                                    accentColor = cColor,
-                                    trackColor = p.border.copy(alpha = 0.45f),
-                                    size = dialSize
-                                ) { remSec ->
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(
-                                            text = chogName,
-                                            color = cColor,
-                                            fontSize = if (compactDeskMode) 28.sp else 25.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Spacer(modifier = Modifier.height(3.dp))
-                                        Text(
-                                            text = formatMmSsOrHm(remSec),
-                                            color = p.textSecondary,
-                                            fontSize = 12.sp,
-                                            fontFamily = FontFamily.Monospace,
-                                            style = TextStyle(fontFeatureSettings = "tnum")
-                                        )
-                                    }
-                                }
-                                Spacer(modifier = Modifier.height(10.dp))
-                                Text(
-                                    text = "${VedicStrings.label("prahar", language)} $praharIdxInHalf / 4 · $halfLabel",
-                                    color = p.textPrimary,
-                                    fontSize = if (compactDeskMode) 20.sp else 18.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = VedicStrings.prahar(prahar.index, language),
+                                    text = pulsePrimary,
                                     color = p.textSecondary,
                                     fontSize = 12.sp,
+                                    textAlign = TextAlign.Center,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                            }
-
-                            HeroMode.KALA -> {
-                                LiveUnitArc(
-                                    ahoratraSunrise = snapshot.ahoratraSunrise,
-                                    nextSunrise = snapshot.nextSunrise,
-                                    unitsPerAhoratra = 900.0, // 30 * 30 Kalas (~96 s each)
-                                    accentColor = p.gold,
-                                    trackColor = p.border.copy(alpha = 0.45f),
-                                    size = if (compactDeskMode) 118.dp else 142.dp
-                                ) { remSec ->
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(
-                                            text = formatMmSs(remSec),
-                                            color = p.gold,
-                                            fontSize = if (compactDeskMode) 24.sp else 26.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            fontFamily = FontFamily.Monospace,
-                                            style = TextStyle(fontFeatureSettings = "tnum")
-                                        )
-                                        Text(
-                                            text = CosmicStrings.leftSuffix(language),
-                                            color = p.textSecondary,
-                                            fontSize = 11.5.sp
-                                        )
-                                    }
-                                }
-                                Spacer(modifier = Modifier.height(12.dp))
-                                LiveVedicPairDigits(
-                                    ahoratraSunrise = snapshot.ahoratraSunrise,
-                                    nextSunrise = snapshot.nextSunrise,
-                                    usePuranicKala = true,
-                                    color = p.textPrimary,
-                                    fontSize = if (compactDeskMode) 60.sp else 44.sp,
-                                    letterSpacing = 2.5.sp
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = "${VedicStrings.label("muhurta", language)} : ${VedicStrings.label("kala", language)} · ~96 s / ${VedicStrings.label("kala", language)}",
-                                    color = p.accent,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-
-                            HeroMode.GHATI_PALA -> {
-                                LiveUnitArc(
-                                    ahoratraSunrise = snapshot.ahoratraSunrise,
-                                    nextSunrise = snapshot.nextSunrise,
-                                    unitsPerAhoratra = 3_600.0, // 60 * 60 Palas (~24 s each)
-                                    accentColor = p.accent,
-                                    trackColor = p.border.copy(alpha = 0.45f),
-                                    size = if (compactDeskMode) 118.dp else 142.dp
-                                ) { remSec ->
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(
-                                            text = "${remSec}s",
-                                            color = p.accent,
-                                            fontSize = if (compactDeskMode) 24.sp else 26.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            fontFamily = FontFamily.Monospace,
-                                            style = TextStyle(fontFeatureSettings = "tnum")
-                                        )
-                                        Text(
-                                            text = CosmicStrings.leftSuffix(language),
-                                            color = p.textSecondary,
-                                            fontSize = 11.5.sp
-                                        )
-                                    }
-                                }
-                                Spacer(modifier = Modifier.height(12.dp))
-                                LiveVedicPairDigits(
-                                    ahoratraSunrise = snapshot.ahoratraSunrise,
-                                    nextSunrise = snapshot.nextSunrise,
-                                    usePuranicKala = false,
-                                    color = p.textPrimary,
-                                    fontSize = if (compactDeskMode) 60.sp else 44.sp,
-                                    letterSpacing = 2.5.sp
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = "${VedicStrings.label("ghati", language)} : ${VedicStrings.label("pala", language)} · ~24 s / ${VedicStrings.label("pala", language)}",
-                                    color = p.accent,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-
-                            HeroMode.NIMESHA -> {
-                                if (!compactDeskMode) {
-                                    NimeshaClockDial(
-                                        ahoratraSunriseMs = snapshot.ahoratraSunrise.toEpochMilli(),
-                                        nextSunriseMs = snapshot.nextSunrise.toEpochMilli(),
-                                        timeScale = timeScale,
-                                        size = 154.dp
-                                    )
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                }
-                                LiveVedicDigits(
+                                LiveVedicCounter(
                                     ahoratraSunrise = snapshot.ahoratraSunrise,
                                     nextSunrise = snapshot.nextSunrise,
                                     timeScale = timeScale,
-                                    color = p.textPrimary,
-                                    fontSize = primarySize,
-                                    letterSpacing = if (compactDeskMode) 3.sp else 1.5.sp
+                                    unitLabel = counterUnit,
+                                    color = p.textSecondary.copy(alpha = 0.85f),
+                                    fontSize = 12.sp
                                 )
-                                val unitLabels = if (timeScale == TimeScale.PURANIC) {
-                                    "${VedicStrings.label("muhurta", language)} : ${VedicStrings.label("kala", language)} : ${VedicStrings.label("kashtha", language)} : ${VedicStrings.label("nimesha", language)}"
-                                } else {
-                                    "${VedicStrings.label("ghati", language)} : ${VedicStrings.label("pala", language)} : ${VedicStrings.label("vipala", language)}"
-                                }
-                                Text(
-                                    text = unitLabels,
-                                    color = p.accent,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                if (!compactDeskMode) {
-                                    val pulsePrimary = if (timeScale == TimeScale.PURANIC) {
-                                        "${VedicStrings.label("vp_source", language)} · %.1f ms / ${VedicStrings.label("nimesha", language)}".format(snapshot.puranicTime.avgNimeshaMs)
-                                    } else {
-                                        "${VedicStrings.label("ss_source", language)} · %.0f ms / ${VedicStrings.label("vipala", language)}".format(snapshot.siddhanticTime.ahoratraDurationMs / 216_000.0)
-                                    }
-                                    val counterUnit = if (timeScale == TimeScale.PURANIC) {
-                                        VedicStrings.label("nimeshas_unit", language)
-                                    } else {
-                                        VedicStrings.label("vipalas_unit", language)
-                                    }
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = pulsePrimary,
-                                        color = p.textSecondary,
-                                        fontSize = 12.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    LiveVedicCounter(
-                                        ahoratraSunrise = snapshot.ahoratraSunrise,
-                                        nextSunrise = snapshot.nextSunrise,
-                                        timeScale = timeScale,
-                                        unitLabel = counterUnit,
-                                        color = p.textSecondary.copy(alpha = 0.85f),
-                                        fontSize = 12.sp
-                                    )
-                                }
                             }
                         }
                     }
-                }
-            }
-
-            // Subtle top-right `?` explainer icon (48dp touch target, zero conflict with dial tap!)
-            if (!compactDeskMode) {
-                IconButton(
-                    onClick = onExplainActiveMode,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
-                        contentDescription = "Explain ${CosmicStrings.heroModeTitle(heroMode, language)}",
-                        tint = p.textSecondary.copy(alpha = 0.72f),
-                        modifier = Modifier.size(19.dp)
-                    )
                 }
             }
         }
@@ -415,6 +379,70 @@ fun HeroClockContent(
                 onCycleHeroMode()
             }
         )
+    }
+}
+
+/**
+ * Pins [primary] to the EXACT geometric center (cx, cy) of the parent circle using [Box],
+ * offsetting [topHint] and [bottomHint] symmetrically around it so a sub-label NEVER
+ * shifts the focal number/word upward off-center!
+ */
+@Composable
+private fun DeadCenterArcContent(
+    primary: String,
+    primaryColor: Color,
+    primarySize: TextUnit,
+    topHint: String? = null,
+    topColor: Color = primaryColor,
+    bottomHint: String? = null,
+    bottomColor: Color = primaryColor,
+    topOffsetDp: Dp = (-33).dp,
+    bottomOffsetDp: Dp = 30.dp
+) {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        if (topHint != null) {
+            Text(
+                text = topHint,
+                color = topColor,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .padding(horizontal = 18.dp)
+                    .offset(y = topOffsetDp)
+            )
+        }
+        Text(
+            text = primary,
+            color = primaryColor,
+            fontSize = primarySize,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace,
+            textAlign = TextAlign.Center,
+            style = TextStyle(fontFeatureSettings = "tnum"),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 14.dp)
+        )
+        if (bottomHint != null) {
+            Text(
+                text = bottomHint,
+                color = bottomColor,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .padding(horizontal = 18.dp)
+                    .offset(y = bottomOffsetDp)
+            )
+        }
     }
 }
 
@@ -463,20 +491,18 @@ private fun HeroModeDots(
             text = "$idx/$total · $label · $hint",
             color = p.textSecondary.copy(alpha = 0.85f),
             fontSize = 11.5.sp,
+            textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
     }
 }
 
-/**
- * Isolated 1 Hz live arc meter for bounded intervals (Muhurta, Choghadiya).
- * Updates ONLY this leaf node — zero parent recomposition!
- */
 @Composable
 private fun LiveIntervalArc(
     start: Instant,
     end: Instant,
+    tickEveryMs: Long = 1_000L,
     accentColor: Color,
     trackColor: Color,
     size: Dp,
@@ -487,12 +513,13 @@ private fun LiveIntervalArc(
     val totalMs = (endMs - startMs).coerceAtLeast(1L).toDouble()
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
-    LaunchedEffect(startMs, endMs) {
+    LaunchedEffect(startMs, endMs, tickEveryMs) {
         while (isActive) {
             val t = System.currentTimeMillis()
             nowMs = t
             if (t >= endMs) break
-            delay((1_000L - (t % 1_000L)).coerceIn(120L, 1_000L))
+            val rem = endMs - t
+            delay(minOf(tickEveryMs, rem + 50L).coerceAtLeast(250L))
         }
     }
 
@@ -504,10 +531,6 @@ private fun LiveIntervalArc(
     }
 }
 
-/**
- * Isolated 1 Hz live arc meter for repeating Vedic sub-units (Kala ~96 s, Pala ~24 s).
- * Continuously creeps forward and counts down second-by-second so the arc is visibly alive!
- */
 @Composable
 private fun LiveUnitArc(
     ahoratraSunrise: Instant,
@@ -602,13 +625,4 @@ private fun ArcMeterFrame(
 private fun formatMmSs(sec: Long): String {
     val s = sec.coerceAtLeast(0L)
     return "%d:%02d".format(s / 60L, s % 60L)
-}
-
-private fun formatMmSsOrHm(sec: Long): String {
-    val s = sec.coerceAtLeast(0L)
-    return if (s >= 3_600L) {
-        "%dh %02dm".format(s / 3_600L, (s % 3_600L) / 60L)
-    } else {
-        "%d:%02d".format(s / 60L, s % 60L)
-    }
 }

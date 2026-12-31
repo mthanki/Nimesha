@@ -14,11 +14,11 @@
 
 ---
 
-## Features (`v0.6.2`)
+## Features (`v0.6.3`)
 
 - **Anti-Anxiety, Muhurta-First Hero Clock (5 Dead-Center Tap-to-Cycle Views)**
   - Fixed-height serene card with **zero vertical jump** and a full-bleed divided **`? Learn about <active mode>`** footer.
-  - **1/5 · Muhurta (default):** spacious `X / 30`, bold Muhurta name, creeping golden arc, **calm minute-only remaining time** (`18m left` — no racing `:ss`!), and `12h AM/PM` window.
+  - **1/5 · Muhurta (default):** pure Vedic sundial — dead-center `X / 30` + `Day`/`Night` inside a slow golden progress arc (no modern minutes or seconds!), bold Muhurta name, and `12h AM/PM` window.
   - **2/5 · Choghadiya & Prahar:** quality-colored Choghadiya, calm minutes left, and active Prahar (`1–4` Day/Night).
   - **3/5 · Muhurta : Kala:** live creeping `~96 s` ring + dead-center countdown + morphing `Muhurta : Kala` vector pair.
   - **4/5 · Ghati : Pala:** Siddhantic `~24 s` ring + dead-center countdown + morphing `Ghati : Pala` vector pair.

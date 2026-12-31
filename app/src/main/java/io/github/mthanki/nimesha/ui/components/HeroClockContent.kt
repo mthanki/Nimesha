@@ -122,7 +122,7 @@ fun HeroClockContent(
                     verticalArrangement = Arrangement.Center
                 ) {
                     when (mode) {
-                        // #1: Serene, anti-anxiety Muhurta-only view (calm minutes only, ZERO :ss!)
+                        // #1: Pure Vedic sundial Muhurta view (NO modern minutes/seconds — just 23 / 30 + calm arc!)
                         HeroMode.MUHURTA -> {
                             val muh = snapshot.currentMuhurta
                             val muhNumber = muh.index + 1
@@ -132,20 +132,18 @@ fun HeroClockContent(
                             LiveIntervalArc(
                                 start = muh.start,
                                 end = muh.end,
-                                tickEveryMs = 15_000L, // Calm creeping update — no racing seconds!
+                                tickEveryMs = 15_000L, // Calm creeping arc — pure visual progress!
                                 accentColor = p.accent,
                                 trackColor = p.border.copy(alpha = 0.45f),
                                 size = dialSize
-                            ) { remSec ->
-                                val remMin = ((remSec + 59L) / 60L).coerceAtLeast(1L)
+                            ) { _ ->
                                 DeadCenterArcContent(
-                                    primary = "${remMin}m",
+                                    primary = "$muhNumber / 30",
                                     primaryColor = p.textPrimary,
-                                    primarySize = if (compactDeskMode) 36.sp else 34.sp,
-                                    topHint = "$muhNumber / 30 · $halfLabel",
-                                    topColor = p.textSecondary,
-                                    bottomHint = CosmicStrings.leftSuffix(language),
-                                    bottomColor = p.accent
+                                    primarySize = if (compactDeskMode) 32.sp else 29.sp,
+                                    bottomHint = halfLabel,
+                                    bottomColor = p.textSecondary,
+                                    bottomOffsetDp = 30.dp
                                 )
                             }
                             Spacer(modifier = Modifier.height(10.dp))

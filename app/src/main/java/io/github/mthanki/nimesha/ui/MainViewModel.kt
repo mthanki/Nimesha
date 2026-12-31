@@ -47,6 +47,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _deskClockOpen = MutableStateFlow(false)
     val deskClockOpen: StateFlow<Boolean> = _deskClockOpen.asStateFlow()
 
+    private val _splashFinished = MutableStateFlow(false)
+    val splashFinished: StateFlow<Boolean> = _splashFinished.asStateFlow()
+
     private val _selectedMonth = MutableStateFlow(YearMonth.now())
     val selectedMonth: StateFlow<YearMonth> = _selectedMonth.asStateFlow()
 
@@ -123,6 +126,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun openDeskClock(open: Boolean) {
         _deskClockOpen.value = open
+    }
+
+    fun finishSplash() {
+        _splashFinished.value = true
     }
 
     fun shiftMonth(delta: Long) {

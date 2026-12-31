@@ -8,6 +8,7 @@ data class NimeshaPalette(
     val background: Color,
     val surface: Color,
     val surfaceElevated: Color,
+    val surfaceContainerHigh: Color,
     val border: Color,
     val textPrimary: Color,
     val textSecondary: Color,
@@ -22,10 +23,11 @@ data class NimeshaPalette(
 )
 
 val DarkNimeshaPalette = NimeshaPalette(
-    background = Color(0xFF12100E),
-    surface = Color(0xFF1B1612),
-    surfaceElevated = Color(0xFF241D17),
-    border = Color(0xFF3A2D21),
+    background = Color(0xFF110F0D),
+    surface = Color(0xFF1B1714),
+    surfaceElevated = Color(0xFF251F1A),
+    surfaceContainerHigh = Color(0xFF2E2620),
+    border = Color(0xFF3A2F25),
     textPrimary = Color(0xFFF6EDE0),
     textSecondary = Color(0xFFC4B19C),
     accent = Color(0xFFF29A49),
@@ -40,9 +42,10 @@ val DarkNimeshaPalette = NimeshaPalette(
 
 val LightNimeshaPalette = NimeshaPalette(
     background = Color(0xFFFAF4EA),
-    surface = Color(0xFFFFFCF6),
-    surfaceElevated = Color(0xFFF2E8D8),
-    border = Color(0xFFDCC9AE),
+    surface = Color(0xFFF3EBDE),
+    surfaceElevated = Color(0xFFEBE0CE),
+    surfaceContainerHigh = Color(0xFFE3D5BF),
+    border = Color(0xFFD6C4A9),
     textPrimary = Color(0xFF241A12),
     textSecondary = Color(0xFF6B5642),
     accent = Color(0xFFC65D14),
@@ -57,9 +60,10 @@ val LightNimeshaPalette = NimeshaPalette(
 
 val RedNightNimeshaPalette = NimeshaPalette(
     background = Color(0xFF060101),
-    surface = Color(0xFF110303),
-    surfaceElevated = Color(0xFF190505),
-    border = Color(0xFF3D0D0A),
+    surface = Color(0xFF130404),
+    surfaceElevated = Color(0xFF1E0606),
+    surfaceContainerHigh = Color(0xFF280909),
+    border = Color(0xFF3F0E0B),
     textPrimary = Color(0xFFD94A3E),
     textSecondary = Color(0xFF9E3028),
     accent = Color(0xFFE34B3E),

@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -38,7 +42,6 @@ import io.github.mthanki.nimesha.data.UserPreferences
 import io.github.mthanki.nimesha.engine.PanchangSnapshot
 import io.github.mthanki.nimesha.engine.TimeScale
 import io.github.mthanki.nimesha.engine.VedicStrings
-import io.github.mthanki.nimesha.ui.components.PillChip
 import io.github.mthanki.nimesha.ui.theme.LocalNimeshaPalette
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
@@ -60,7 +63,6 @@ fun DeskClockScreen(
 
     BackHandler(onBack = onClose)
 
-    // Lock landscape + keep screen on + hide system bars while in Desk Clock
     DisposableEffect(Unit) {
         val prevOrientation = activity?.requestedOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
@@ -78,7 +80,6 @@ fun DeskClockScreen(
         }
     }
 
-    // Subtle burn-in drift every second
     var driftTick by remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -143,32 +144,38 @@ fun DeskClockScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
+            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            PillChip(
-                text = if (scale == TimeScale.PURANIC) {
-                    VedicStrings.label("switch_ghati", lang)
-                } else {
-                    VedicStrings.label("switch_nimesha", lang)
-                },
-                selected = false,
+            OutlinedButton(
                 onClick = {
                     onToggleScale(if (scale == TimeScale.PURANIC) TimeScale.SIDDHANTIC else TimeScale.PURANIC)
-                }
-            )
-            Spacer(modifier = Modifier.padding(horizontal = 6.dp))
-            PillChip(
-                text = VedicStrings.label("night_mode", lang),
-                selected = prefs.redNightMode,
-                onClick = onToggleRedNight
-            )
-            Spacer(modifier = Modifier.padding(horizontal = 6.dp))
-            PillChip(
-                text = VedicStrings.label("exit", lang),
-                selected = true,
-                onClick = onClose
-            )
+                },
+                border = BorderStroke(1.dp, p.border)
+            ) {
+                Text(
+                    text = if (scale == TimeScale.PURANIC) VedicStrings.label("switch_ghati", lang) else VedicStrings.label("switch_nimesha", lang),
+                    color = p.textSecondary
+                )
+            }
+            FilledTonalButton(
+                onClick = onToggleRedNight,
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = if (prefs.redNightMode) p.accent.copy(alpha = 0.24f) else p.surfaceElevated,
+                    contentColor = if (prefs.redNightMode) p.accent else p.textSecondary
+                )
+            ) {
+                Text(VedicStrings.label("night_mode", lang))
+            }
+            FilledTonalButton(
+                onClick = onClose,
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = p.accent.copy(alpha = 0.22f),
+                    contentColor = p.accent
+                )
+            ) {
+                Text(VedicStrings.label("exit", lang), fontWeight = FontWeight.SemiBold)
+            }
         }
     }
 }

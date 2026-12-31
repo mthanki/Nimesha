@@ -16,8 +16,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.HelpOutline
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material3.Icon
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,9 +41,6 @@ import java.time.ZoneId
 
 fun formatTime(instant: Instant, zone: ZoneId, format: ClockFormat = ClockFormat.HOUR_12): String =
     TimeFormat.format(instant, zone, format)
-
-fun formatTimeWithSeconds(instant: Instant, zone: ZoneId, format: ClockFormat = ClockFormat.HOUR_12): String =
-    TimeFormat.formatWithSeconds(instant, zone, format)
 
 fun formatRange(start: Instant, end: Instant, zone: ZoneId, format: ClockFormat = ClockFormat.HOUR_12): String =
     TimeFormat.formatRange(start, end, zone, format)
@@ -65,25 +65,84 @@ fun qualityColor(quality: ChoghadiyaQuality): Color {
 }
 
 @Composable
+fun qualityLabel(quality: ChoghadiyaQuality): String = when (quality) {
+    ChoghadiyaQuality.BEST -> "Best"
+    ChoghadiyaQuality.GOOD -> "Good"
+    ChoghadiyaQuality.NEUTRAL -> "Neutral"
+    ChoghadiyaQuality.AVOID -> "Caution"
+}
+
+/**
+ * Genuine Material 3 tonal card tier — clean surfaceContainer separation without
+ * repetitive hairline borders on every card. Subtle gold/saffron accent border is
+ * reserved strictly for hero/active highlight cards.
+ */
+@Composable
 fun NimeshaCard(
     modifier: Modifier = Modifier,
     accentBorder: Boolean = false,
+    elevated: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val p = LocalNimeshaPalette.current
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = p.surface,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (accentBorder) p.accent.copy(alpha = 0.45f) else p.border
-        )
+        shape = RoundedCornerShape(22.dp),
+        color = if (elevated) p.surfaceElevated else p.surface,
+        tonalElevation = if (accentBorder) 3.dp else 1.dp,
+        border = if (accentBorder) BorderStroke(1.dp, p.accent.copy(alpha = 0.36f)) else null
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(16.dp),
             content = content
         )
+    }
+}
+
+@Composable
+fun M3SegmentedToggle(
+    options: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    showIcon: Boolean = true,
+    compactText: Boolean = false,
+    weights: List<Float>? = null
+) {
+    val p = LocalNimeshaPalette.current
+    SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth()) {
+        options.forEachIndexed { idx, label ->
+            val selected = idx == selectedIndex
+            val w = weights?.getOrNull(idx) ?: 1f
+            SegmentedButton(
+                selected = selected,
+                onClick = { onSelect(idx) },
+                modifier = Modifier.weight(w),
+                shape = SegmentedButtonDefaults.itemShape(index = idx, count = options.size),
+                icon = if (showIcon) {
+                    { SegmentedButtonDefaults.Icon(active = selected) }
+                } else {
+                    {}
+                },
+                colors = SegmentedButtonDefaults.colors(
+                    activeContainerColor = p.accent.copy(alpha = 0.22f),
+                    activeContentColor = p.accent,
+                    activeBorderColor = p.accent.copy(alpha = 0.50f),
+                    inactiveContainerColor = p.surfaceElevated,
+                    inactiveContentColor = p.textSecondary,
+                    inactiveBorderColor = p.border.copy(alpha = 0.7f)
+                ),
+                label = {
+                    Text(
+                        text = label,
+                        fontSize = if (compactText) 11.sp else 12.5.sp,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            )
+        }
     }
 }
 
@@ -106,7 +165,9 @@ fun SectionHeader(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .weight(1f)
+                .clip(RoundedCornerShape(8.dp))
                 .let { if (onHelpClick != null) it.clickable(onClick = onHelpClick) else it }
+                .padding(vertical = 2.dp)
         ) {
             Text(
                 text = title.uppercase(),
@@ -120,10 +181,10 @@ fun SectionHeader(
             if (onHelpClick != null) {
                 Spacer(modifier = Modifier.width(5.dp))
                 Icon(
-                    imageVector = Icons.Outlined.HelpOutline,
+                    imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
                     contentDescription = "Explain $title",
-                    tint = p.textSecondary.copy(alpha = 0.72f),
-                    modifier = Modifier.size(13.dp)
+                    tint = p.textSecondary.copy(alpha = 0.75f),
+                    modifier = Modifier.size(14.dp)
                 )
             }
         }
@@ -132,45 +193,11 @@ fun SectionHeader(
             Text(
                 text = trailing,
                 color = p.textSecondary,
-                fontSize = 10.5.sp,
+                fontSize = 11.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
-    }
-}
-
-@Composable
-fun PillChip(
-    text: String,
-    selected: Boolean = false,
-    accentColor: Color? = null,
-    onClick: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
-) {
-    val p = LocalNimeshaPalette.current
-    val activeColor = accentColor ?: p.accent
-    val bg = if (selected) activeColor.copy(alpha = 0.18f) else p.surfaceElevated
-    val border = if (selected) activeColor.copy(alpha = 0.6f) else p.border
-    val fg = if (selected) activeColor else p.textSecondary
-
-    Surface(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .let { if (onClick != null) it.clickable(onClick = onClick) else it },
-        shape = RoundedCornerShape(12.dp),
-        color = bg,
-        border = BorderStroke(1.dp, border)
-    ) {
-        Text(
-            text = text,
-            color = fg,
-            fontSize = 11.5.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-        )
     }
 }
 
@@ -187,8 +214,9 @@ fun KeyValueRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .let { if (onClick != null) it.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick) else it }
-            .padding(vertical = 4.dp),
+            .clip(RoundedCornerShape(10.dp))
+            .let { if (onClick != null) it.clickable(onClick = onClick) else it }
+            .padding(horizontal = 4.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -219,7 +247,7 @@ fun KeyValueRow(
             Text(
                 text = value,
                 color = valueColor ?: p.textPrimary,
-                fontSize = 13.sp,
+                fontSize = 13.5.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -228,7 +256,7 @@ fun KeyValueRow(
                 Text(
                     text = sub,
                     color = p.textSecondary,
-                    fontSize = 10.5.sp,
+                    fontSize = 11.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

@@ -3,6 +3,7 @@ package io.github.mthanki.nimesha.ui.screens
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +21,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
@@ -48,8 +54,8 @@ import io.github.mthanki.nimesha.engine.MaasSystem
 import io.github.mthanki.nimesha.engine.SamvatSystem
 import io.github.mthanki.nimesha.engine.TimeScale
 import io.github.mthanki.nimesha.engine.VedicStrings
+import io.github.mthanki.nimesha.ui.components.M3SegmentedToggle
 import io.github.mthanki.nimesha.ui.components.NimeshaCard
-import io.github.mthanki.nimesha.ui.components.PillChip
 import io.github.mthanki.nimesha.ui.components.SectionHeader
 import io.github.mthanki.nimesha.ui.theme.LocalNimeshaPalette
 import io.github.mthanki.nimesha.widget.WidgetScheduler
@@ -82,14 +88,14 @@ fun SettingsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(p.background),
-        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 26.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
             Text(
                 text = VedicStrings.label("tab_settings", lang),
                 color = p.textPrimary,
-                fontSize = 20.sp,
+                fontSize = 21.sp,
                 fontWeight = FontWeight.Bold
             )
             Text(
@@ -112,25 +118,29 @@ fun SettingsScreen(
                         Text(
                             text = prefs.panchang.city.name,
                             color = p.textPrimary,
-                            fontSize = 14.sp,
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
                             text = "${prefs.panchang.city.region} · ${prefs.panchang.city.timeZoneId}",
                             color = p.textSecondary,
-                            fontSize = 11.sp
+                            fontSize = 11.5.sp
                         )
                         Text(
                             text = "%.4f° N, %.4f° E".format(prefs.panchang.city.latitude, prefs.panchang.city.longitude),
                             color = p.textSecondary,
-                            fontSize = 10.sp
+                            fontSize = 10.5.sp
                         )
                     }
-                    PillChip(
-                        text = if (showCityList) "Close" else "Change",
-                        selected = showCityList,
-                        onClick = { showCityList = !showCityList }
-                    )
+                    FilledTonalButton(
+                        onClick = { showCityList = !showCityList },
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = p.surfaceContainerHigh,
+                            contentColor = p.accent
+                        )
+                    ) {
+                        Text(if (showCityList) "Close" else "Change", fontWeight = FontWeight.SemiBold)
+                    }
                 }
 
                 if (showCityList) {
@@ -140,7 +150,7 @@ fun SettingsScreen(
                         onValueChange = { query = it },
                         singleLine = true,
                         placeholder = { Text("Search city or region...", fontSize = 12.5.sp) },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = p.accent,
                             unfocusedBorderColor = p.border,
@@ -164,7 +174,7 @@ fun SettingsScreen(
                                         onSelectCity(city)
                                         showCityList = false
                                     }
-                                    .padding(vertical = 8.dp, horizontal = 4.dp),
+                                    .padding(vertical = 10.dp, horizontal = 4.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -172,7 +182,7 @@ fun SettingsScreen(
                                     Text(
                                         text = city.name,
                                         color = if (selected) p.accent else p.textPrimary,
-                                        fontSize = 13.sp,
+                                        fontSize = 13.5.sp,
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                     )
                                     Text(
@@ -182,23 +192,23 @@ fun SettingsScreen(
                                     )
                                 }
                                 if (selected) {
-                                    Text("Active", color = p.accent, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+                                    Text("Active", color = p.accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
-                            HorizontalDivider(color = p.border.copy(alpha = 0.5f))
+                            HorizontalDivider(color = p.border.copy(alpha = 0.45f))
                         }
                     }
                 }
             }
         }
 
-        // Language & Clock Scale
+        // Language, Clock Scale, Format & Guide
         item {
             NimeshaCard {
-                SectionHeader(title = "Language & Clock Scale")
+                SectionHeader(title = "Language & Clock")
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Language.entries.forEach { l ->
                         val chipLabel = when (l) {
@@ -207,101 +217,86 @@ fun SettingsScreen(
                             Language.GU -> "गुज · ગુજરાતી"
                             Language.SA -> "सं · संस्कृतम्"
                         }
-                        PillChip(
-                            text = chipLabel,
+                        FilterChip(
                             selected = prefs.panchang.language == l,
-                            onClick = { onSelectLanguage(l) }
+                            onClick = { onSelectLanguage(l) },
+                            label = { Text(chipLabel, fontSize = 12.sp) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = p.accent.copy(alpha = 0.22f),
+                                selectedLabelColor = p.accent,
+                                containerColor = p.surfaceContainerHigh,
+                                labelColor = p.textSecondary
+                            ),
+                            border = null
                         )
                     }
                 }
                 Spacer(modifier = Modifier.height(10.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                M3SegmentedToggle(
+                    options = listOf("Puranic", "Siddhantic"),
+                    selectedIndex = if (prefs.panchang.timeScale == TimeScale.PURANIC) 0 else 1,
+                    onSelect = { onSelectScale(if (it == 0) TimeScale.PURANIC else TimeScale.SIDDHANTIC) }
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(VedicStrings.label("time_format", lang), color = p.textSecondary, fontSize = 11.5.sp)
+                Spacer(modifier = Modifier.height(6.dp))
+                M3SegmentedToggle(
+                    options = listOf("12h AM/PM", "24-hour"),
+                    selectedIndex = if (prefs.panchang.clockFormat == ClockFormat.HOUR_12) 0 else 1,
+                    onSelect = { onSelectClockFormat(if (it == 0) ClockFormat.HOUR_12 else ClockFormat.HOUR_24) }
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                FilledTonalButton(
+                    onClick = onOpenGuide,
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = p.accent.copy(alpha = 0.18f),
+                        contentColor = p.accent
+                    ),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    PillChip(
-                        text = "Puranic (Nimesha)",
-                        selected = prefs.panchang.timeScale == TimeScale.PURANIC,
-                        onClick = { onSelectScale(TimeScale.PURANIC) }
-                    )
-                    PillChip(
-                        text = "Siddhantic (Ghati)",
-                        selected = prefs.panchang.timeScale == TimeScale.SIDDHANTIC,
-                        onClick = { onSelectScale(TimeScale.SIDDHANTIC) }
+                    Text(
+                        text = VedicStrings.label("view_full_guide", lang),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
                     )
                 }
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(VedicStrings.label("time_format", lang), color = p.textSecondary, fontSize = 11.sp)
                 Spacer(modifier = Modifier.height(4.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PillChip(
-                        text = VedicStrings.label("time_12h", lang),
-                        selected = prefs.panchang.clockFormat == ClockFormat.HOUR_12,
-                        onClick = { onSelectClockFormat(ClockFormat.HOUR_12) }
-                    )
-                    PillChip(
-                        text = VedicStrings.label("time_24h", lang),
-                        selected = prefs.panchang.clockFormat == ClockFormat.HOUR_24,
-                        onClick = { onSelectClockFormat(ClockFormat.HOUR_24) }
-                    )
-                }
-                Spacer(modifier = Modifier.height(10.dp))
-                PillChip(
-                    text = "${VedicStrings.label("guide", lang)} · ${VedicStrings.label("guide_subtitle", lang)}",
-                    selected = false,
-                    onClick = onOpenGuide
+                Text(
+                    text = VedicStrings.label("guide_subtitle", lang),
+                    color = p.textSecondary,
+                    fontSize = 11.sp
                 )
             }
         }
 
-        // Calendar Traditions
+        // Calendar Traditions (M3 SegmentedButtons!)
         item {
             NimeshaCard {
                 SectionHeader(title = "Calendar Traditions")
-                Text("Maas System", color = p.textSecondary, fontSize = 11.sp)
-                Spacer(modifier = Modifier.height(4.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PillChip(
-                        text = "Amanta (Default)",
-                        selected = prefs.panchang.maasSystem == MaasSystem.AMANTA,
-                        onClick = { onSelectMaas(MaasSystem.AMANTA) }
-                    )
-                    PillChip(
-                        text = "Purnimanta",
-                        selected = prefs.panchang.maasSystem == MaasSystem.PURNIMANTA,
-                        onClick = { onSelectMaas(MaasSystem.PURNIMANTA) }
-                    )
-                }
-                Spacer(modifier = Modifier.height(10.dp))
-                Text("Vikram Samvat", color = p.textSecondary, fontSize = 11.sp)
-                Spacer(modifier = Modifier.height(4.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PillChip(
-                        text = "Kartikadi (Gujarati)",
-                        selected = prefs.panchang.samvatSystem == SamvatSystem.KARTIKADI,
-                        onClick = { onSelectSamvat(SamvatSystem.KARTIKADI) }
-                    )
-                    PillChip(
-                        text = "Chaitradi",
-                        selected = prefs.panchang.samvatSystem == SamvatSystem.CHAITRADI,
-                        onClick = { onSelectSamvat(SamvatSystem.CHAITRADI) }
-                    )
-                }
-                Spacer(modifier = Modifier.height(10.dp))
-                Text("Ekadashi Tradition", color = p.textSecondary, fontSize = 11.sp)
-                Spacer(modifier = Modifier.height(4.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PillChip(
-                        text = "Smarta",
-                        selected = prefs.panchang.ekadashiTradition == EkadashiTradition.SMARTA,
-                        onClick = { onSelectEkadashi(EkadashiTradition.SMARTA) }
-                    )
-                    PillChip(
-                        text = "Vaishnava",
-                        selected = prefs.panchang.ekadashiTradition == EkadashiTradition.VAISHNAVA,
-                        onClick = { onSelectEkadashi(EkadashiTradition.VAISHNAVA) }
-                    )
-                }
+                Text("Maas System", color = p.textSecondary, fontSize = 11.5.sp)
+                Spacer(modifier = Modifier.height(6.dp))
+                M3SegmentedToggle(
+                    options = listOf("Amanta", "Purnimanta"),
+                    selectedIndex = if (prefs.panchang.maasSystem == MaasSystem.AMANTA) 0 else 1,
+                    onSelect = { onSelectMaas(if (it == 0) MaasSystem.AMANTA else MaasSystem.PURNIMANTA) }
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text("Vikram Samvat", color = p.textSecondary, fontSize = 11.5.sp)
+                Spacer(modifier = Modifier.height(6.dp))
+                M3SegmentedToggle(
+                    options = listOf("Kartikadi (GJ)", "Chaitradi"),
+                    selectedIndex = if (prefs.panchang.samvatSystem == SamvatSystem.KARTIKADI) 0 else 1,
+                    onSelect = { onSelectSamvat(if (it == 0) SamvatSystem.KARTIKADI else SamvatSystem.CHAITRADI) }
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text("Ekadashi Tradition", color = p.textSecondary, fontSize = 11.5.sp)
+                Spacer(modifier = Modifier.height(6.dp))
+                M3SegmentedToggle(
+                    options = listOf("Smarta", "Vaishnava"),
+                    selectedIndex = if (prefs.panchang.ekadashiTradition == EkadashiTradition.SMARTA) 0 else 1,
+                    onSelect = { onSelectEkadashi(if (it == 0) EkadashiTradition.SMARTA else EkadashiTradition.VAISHNAVA) }
+                )
             }
         }
 
@@ -309,25 +304,41 @@ fun SettingsScreen(
         item {
             NimeshaCard {
                 SectionHeader(title = "Appearance")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PillChip("Dark", selected = prefs.themeMode == ThemeMode.DARK, onClick = { onSelectTheme(ThemeMode.DARK) })
-                    PillChip("Light", selected = prefs.themeMode == ThemeMode.LIGHT, onClick = { onSelectTheme(ThemeMode.LIGHT) })
-                    PillChip("System", selected = prefs.themeMode == ThemeMode.SYSTEM, onClick = { onSelectTheme(ThemeMode.SYSTEM) })
-                }
-                Spacer(modifier = Modifier.height(10.dp))
+                M3SegmentedToggle(
+                    options = listOf("Dark", "Light", "System"),
+                    selectedIndex = when (prefs.themeMode) {
+                        ThemeMode.DARK -> 0
+                        ThemeMode.LIGHT -> 1
+                        ThemeMode.SYSTEM -> 2
+                    },
+                    onSelect = {
+                        onSelectTheme(
+                            when (it) {
+                                0 -> ThemeMode.DARK
+                                1 -> ThemeMode.LIGHT
+                                else -> ThemeMode.SYSTEM
+                            }
+                        )
+                    },
+                    showIcon = false
+                )
+                Spacer(modifier = Modifier.height(12.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Red Night Mode", color = p.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                        Text("Ultra-low glare red-on-black for nighttime viewing.", color = p.textSecondary, fontSize = 11.sp)
+                        Text("Red Night Mode", color = p.textPrimary, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
+                        Text("Ultra-low glare red-on-black for nighttime viewing.", color = p.textSecondary, fontSize = 11.5.sp)
                     }
                     Switch(
                         checked = prefs.redNightMode,
                         onCheckedChange = onToggleRedNight,
-                        colors = SwitchDefaults.colors(checkedThumbColor = p.accent, checkedTrackColor = p.accent.copy(alpha = 0.35f))
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = p.accent,
+                            checkedTrackColor = p.accent.copy(alpha = 0.35f)
+                        )
                     )
                 }
             }
@@ -340,25 +351,34 @@ fun SettingsScreen(
                 Text(
                     text = VedicStrings.label("widget_note_body", lang),
                     color = p.textSecondary,
-                    fontSize = 11.5.sp,
-                    lineHeight = 16.sp
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    PillChip("Refresh widgets now", selected = true, onClick = onRefreshWidgets)
+                    FilledTonalButton(
+                        onClick = onRefreshWidgets,
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = p.accent.copy(alpha = 0.22f),
+                            contentColor = p.accent
+                        )
+                    ) {
+                        Text("Refresh widgets", fontWeight = FontWeight.SemiBold)
+                    }
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !exactGranted) {
-                        PillChip(
-                            text = "Allow exact alarms",
-                            selected = false,
+                        OutlinedButton(
                             onClick = {
                                 runCatching {
                                     context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM))
                                 }
-                            }
-                        )
+                            },
+                            border = BorderStroke(1.dp, p.border)
+                        ) {
+                            Text("Allow exact alarms", color = p.textSecondary)
+                        }
                     }
                 }
             }
@@ -369,14 +389,14 @@ fun SettingsScreen(
             NimeshaCard {
                 SectionHeader(title = "Privacy & License")
                 Text(
-                    text = "MIT License · Nimesha v0.1.0\n" +
+                    text = "MIT License · Nimesha v0.3.0\n" +
                         "• Pure Kotlin astronomy (Jean Meeus Ch. 25/47 + Lahiri/Chitrapaksha ayanamsha + NOAA sunrise/sunset). No AGPL ephemeris.\n" +
                         "• Zero INTERNET, storage, or location permissions.\n" +
                         "• Zero analytics, Play Services, or closed SDKs.\n" +
                         "• Vector graphics & Compose Canvas only.",
                     color = p.textSecondary,
                     fontSize = 11.5.sp,
-                    lineHeight = 16.5.sp
+                    lineHeight = 17.sp
                 )
             }
         }

@@ -24,7 +24,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -41,11 +43,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.mthanki.nimesha.data.UserPreferences
 import io.github.mthanki.nimesha.engine.CalendarDaySummary
+import io.github.mthanki.nimesha.engine.GuideTopic
+import io.github.mthanki.nimesha.engine.VedicMeanings
 import io.github.mthanki.nimesha.engine.VedicStrings
 import io.github.mthanki.nimesha.engine.VratType
+import io.github.mthanki.nimesha.ui.components.ExplainerTarget
 import io.github.mthanki.nimesha.ui.components.KeyValueRow
 import io.github.mthanki.nimesha.ui.components.NimeshaCard
-import io.github.mthanki.nimesha.ui.components.PillChip
 import io.github.mthanki.nimesha.ui.components.SectionHeader
 import io.github.mthanki.nimesha.ui.components.formatTime
 import io.github.mthanki.nimesha.ui.theme.LocalNimeshaPalette
@@ -67,7 +71,8 @@ fun CalendarScreen(
     prefs: UserPreferences,
     onShiftMonth: (Long) -> Unit,
     onJumpToday: () -> Unit,
-    onSelectDate: (LocalDate) -> Unit
+    onSelectDate: (LocalDate) -> Unit,
+    onExplain: (ExplainerTarget) -> Unit
 ) {
     val p = LocalNimeshaPalette.current
     val lang = prefs.panchang.language
@@ -82,7 +87,7 @@ fun CalendarScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(p.background),
-        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 20.dp),
+        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 22.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -92,24 +97,33 @@ fun CalendarScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { onShiftMonth(-1) }, modifier = Modifier.size(36.dp)) {
+                    IconButton(onClick = { onShiftMonth(-1) }, modifier = Modifier.size(40.dp)) {
                         Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, "Previous month", tint = p.textPrimary)
                     }
                     Text(
                         text = MONTH_FMT.format(month),
                         color = p.textPrimary,
-                        fontSize = 17.sp,
+                        fontSize = 17.5.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    IconButton(onClick = { onShiftMonth(1) }, modifier = Modifier.size(36.dp)) {
+                    IconButton(onClick = { onShiftMonth(1) }, modifier = Modifier.size(40.dp)) {
                         Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, "Next month", tint = p.textPrimary)
                     }
                 }
-                PillChip(text = VedicStrings.label("today", lang), selected = false, onClick = onJumpToday)
+                FilledTonalButton(
+                    onClick = onJumpToday,
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = p.surfaceElevated,
+                        contentColor = p.accent
+                    ),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                ) {
+                    Text(VedicStrings.label("today", lang), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
 
-        // Weekday headers + grid
+        // Weekday headers + tonal month grid
         item {
             NimeshaCard {
                 Row(modifier = Modifier.fillMaxWidth()) {
@@ -136,7 +150,7 @@ fun CalendarScreen(
                         CircularProgressIndicator(color = p.accent, modifier = Modifier.size(28.dp))
                     }
                 } else {
-                    val firstDayOfWeek = month.atDay(1).dayOfWeek.value % 7 // Sun=0..Sat=6
+                    val firstDayOfWeek = month.atDay(1).dayOfWeek.value % 7
                     val totalCells = firstDayOfWeek + month.lengthOfMonth()
                     val rows = (totalCells + 6) / 7
 
@@ -154,13 +168,11 @@ fun CalendarScreen(
                                     } else {
                                         val date = month.atDay(dayNum)
                                         val summary = byDate[date]
-                                        val isSelected = date == selectedDate
-                                        val isToday = date == today
                                         DayCell(
                                             dayNum = dayNum,
                                             summary = summary,
-                                            isSelected = isSelected,
-                                            isToday = isToday,
+                                            isSelected = date == selectedDate,
+                                            isToday = date == today,
                                             onClick = { onSelectDate(date) },
                                             modifier = Modifier.weight(1f)
                                         )
@@ -186,28 +198,32 @@ fun CalendarScreen(
             }
         }
 
-        // Selected day details
+        // Selected day details (tap Tithi or Nakshatra for individual meaning!)
         item {
             if (selectedSummary != null) {
                 NimeshaCard(accentBorder = true) {
                     val maas = VedicStrings.maas(selectedSummary.maasIndex, selectedSummary.isAdhikMaas, lang)
                     SectionHeader(
                         title = SELECTED_DATE_FMT.format(selectedDate),
-                        trailing = maas
+                        trailing = maas,
+                        onHelpClick = { onExplain(ExplainerTarget.Topic(GuideTopic.TITHI)) }
                     )
                     KeyValueRow(
                         label = VedicStrings.label("tithi", lang),
                         value = VedicStrings.tithiShort(selectedSummary.tithi, lang),
-                        sub = "${VedicStrings.label("until", lang)} ${formatTime(selectedSummary.tithi.end, zone, fmt)}"
+                        sub = "${VedicStrings.label("until", lang)} ${formatTime(selectedSummary.tithi.end, zone, fmt)}",
+                        onClick = { onExplain(ExplainerTarget.Term(VedicMeanings.tithi(selectedSummary.tithi, lang))) }
                     )
                     KeyValueRow(
                         label = VedicStrings.label("nakshatra", lang),
                         value = "${VedicStrings.nakshatra(selectedSummary.nakshatra.index, lang)} (${VedicStrings.label("pada", lang)} ${selectedSummary.nakshatra.pada})",
-                        sub = "${VedicStrings.label("until", lang)} ${formatTime(selectedSummary.nakshatra.end, zone, fmt)}"
+                        sub = "${VedicStrings.label("until", lang)} ${formatTime(selectedSummary.nakshatra.end, zone, fmt)}",
+                        onClick = { onExplain(ExplainerTarget.Term(VedicMeanings.nakshatra(selectedSummary.nakshatra.index, lang))) }
                     )
                     KeyValueRow(
                         label = "${VedicStrings.label("sunrise", lang)} / ${VedicStrings.label("sunset", lang)}",
-                        value = "${formatTime(selectedSummary.sunrise, zone, fmt)} / ${formatTime(selectedSummary.sunset, zone, fmt)}"
+                        value = "${formatTime(selectedSummary.sunrise, zone, fmt)} / ${formatTime(selectedSummary.sunset, zone, fmt)}",
+                        onClick = { onExplain(ExplainerTarget.Topic(GuideTopic.VARA_SUNRISE)) }
                     )
                     if (selectedSummary.vratMarkers.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(8.dp))
@@ -266,9 +282,9 @@ private fun DayCell(
     Surface(
         modifier = modifier
             .heightIn(min = 52.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(12.dp),
         color = bg,
         border = if (borderColor != Color.Transparent) BorderStroke(1.dp, borderColor) else null
     ) {
@@ -322,6 +338,6 @@ private fun LegendDot(color: Color, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(modifier = Modifier.size(6.dp).background(color, CircleShape))
         Spacer(modifier = Modifier.width(3.dp))
-        Text(text = label, color = p.textSecondary, fontSize = 9.5.sp, maxLines = 1)
+        Text(text = label, color = p.textSecondary, fontSize = 10.sp, maxLines = 1)
     }
 }

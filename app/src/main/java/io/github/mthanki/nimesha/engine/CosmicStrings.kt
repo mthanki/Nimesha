@@ -24,10 +24,10 @@ object CosmicStrings {
 
     fun heroModeHint(lang: Language): String = pick(
         lang,
-        "Tap dial to cycle views",
-        "दृश्य बदलने हेतु टैप करें",
-        "વ્યૂ બદલવા ટેપ કરો",
-        "दृश्यपरिवर्तनाय स्पृशत"
+        "Tap to cycle",
+        "बदलने हेतु टैप करें",
+        "બદલવા ટેપ કરો",
+        "परिवर्तनाय स्पृशत"
     )
 
     fun leftSuffix(lang: Language): String = pick(lang, "left", "शेष", "બાકી", "अवशिष्टम्")
@@ -72,6 +72,7 @@ object CosmicStrings {
         "parardha_second" -> pick(lang, "Dvitiya Parardha (2nd Half)", "द्वितीय परार्ध (उत्तरार्ध)", "દ્વિતીય પરાર્ધ (બીજો ભાગ)", "द्वितीयः परार्धः")
         "brahma_age" -> pick(lang, "Brahma Year 51 · Day 1", "ब्रह्मा वर्ष ५१ · दिन १", "બ્રહ્મા વર્ષ ૫૧ · દિવસ ૧", "ब्रह्मणः ५१ वर्षम् · दिनम् १")
         "brahma_clock" -> pick(lang, "Brahma's Day Time", "ब्रह्म दिन समय", "બ્રહ્મ દિવસ સમય", "ब्रह्मदिनसमयः")
+        "brahma_day_short" -> pick(lang, "Brahma Day", "ब्रह्म दिन", "બ્રહ્મ દિવસ", "ब्रह्मदिनम्")
         "kali_progress" -> pick(lang, "Kali Yuga", "कलि युग", "કલિ યુગ", "कलियुगम्")
         "kalpa_progress" -> pick(lang, "Current Kalpa (Day of Brahma)", "वर्तमान कल्प (ब्रह्मा का दिन)", "વર્તમાન કલ્પ (બ્રહ્માનો દિવસ)", "वर्तमानकल्पः")
         "brahma_progress" -> pick(lang, "Mahakalpa (Brahma's Lifespan)", "महाकल्प (ब्रह्मा की आयु)", "મહાકલ્પ (બ્રહ્માનું આયુષ્ય)", "महाकल्पः (ब्रह्मायुः)")

@@ -52,6 +52,45 @@
                 android:resource="@xml/widget_full_info" />
         </receiver>
 
+        <!-- 2x2 Calm Muhurta Widget -->
+        <receiver
+            android:name=".widget.MuhurtaWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_muhurta_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_muhurta_info" />
+        </receiver>
+
+        <!-- 2x1 / 3x1 Choghadiya Widget -->
+        <receiver
+            android:name=".widget.ChoghadiyaWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_chog_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_choghadiya_info" />
+        </receiver>
+
+        <!-- 4x1 Cosmic Time Widget -->
+        <receiver
+            android:name=".widget.CosmicWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_cosmic_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_cosmic_info" />
+        </receiver>
+
         <!-- Boundary refresh receiver (Muhurta / Choghadiya / Tithi / Sunrise / Boot / Timezone) -->
         <receiver
             android:name=".widget.WidgetBoundaryReceiver"

@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import io.github.mthanki.nimesha.data.UserPreferences
 import io.github.mthanki.nimesha.engine.EkadashiTradition
 import io.github.mthanki.nimesha.engine.GuideTopic
+import io.github.mthanki.nimesha.engine.HeroMode
 import io.github.mthanki.nimesha.engine.MaasSystem
 import io.github.mthanki.nimesha.engine.PanchangSnapshot
 import io.github.mthanki.nimesha.engine.SamvatSystem
@@ -195,16 +196,25 @@ fun NowScreen(
                         snapshot = snapshot,
                         heroMode = prefs.heroMode,
                         timeScale = scale,
+                        clockFormat = fmt,
                         language = lang,
                         onCycleHeroMode = onCycleHeroMode,
-                        onToggleScale = onToggleScale,
-                        onExplainTime = {
-                            onExplain(
-                                ExplainerTarget.Topic(
+                        onExplainActiveMode = {
+                            val target = when (prefs.heroMode) {
+                                HeroMode.MUHURTA -> ExplainerTarget.Term(
+                                    VedicMeanings.muhurta(snapshot.currentMuhurta.nameIndex, lang)
+                                )
+                                HeroMode.PRAHAR_CHOGHADIYA -> ExplainerTarget.Term(
+                                    VedicMeanings.choghadiya(snapshot.currentChoghadiya.nameIndex, lang)
+                                )
+                                HeroMode.KALA -> ExplainerTarget.Topic(GuideTopic.TIME_PURANIC)
+                                HeroMode.GHATI_PALA -> ExplainerTarget.Topic(GuideTopic.TIME_SIDDHANTIC)
+                                HeroMode.NIMESHA -> ExplainerTarget.Topic(
                                     if (scale == TimeScale.PURANIC) GuideTopic.TIME_PURANIC
                                     else GuideTopic.TIME_SIDDHANTIC
                                 )
-                            )
+                            }
+                            onExplain(target)
                         }
                     )
 

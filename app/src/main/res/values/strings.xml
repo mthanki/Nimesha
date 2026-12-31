@@ -5,5 +5,11 @@
     <string name="widget_compact_desc">Maas · Tithi, current Muhurta &amp; Choghadiya, live countdown, sunrise/sunset.</string>
     <string name="widget_full_label">Nimesha Vedic Card</string>
     <string name="widget_full_desc">Samvat, Ayana, Ritu, Maas, Tithi, Vara, Nakshatra, Muhurta, Choghadiya, Ghati/Kala, Rahu Kaal.</string>
+    <string name="widget_muhurta_label">Nimesha Muhurta</string>
+    <string name="widget_muhurta_desc">Calm current Muhurta, X/30 index, range, and live countdown.</string>
+    <string name="widget_chog_label">Nimesha Choghadiya</string>
+    <string name="widget_chog_desc">Active Choghadiya with quality color, next window preview, and countdown.</string>
+    <string name="widget_cosmic_label">Nimesha Cosmic</string>
+    <string name="widget_cosmic_desc">Shwetavaraha Kalpa, Vaivasvata Manvantara, Kali Yuga, Srishti Samvat, Brahma day clock.</string>
     <string name="dream_label">Nimesha Desk Clock</string>
 </resources>

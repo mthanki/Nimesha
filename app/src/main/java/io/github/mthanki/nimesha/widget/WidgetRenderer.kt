@@ -12,6 +12,8 @@ import io.github.mthanki.nimesha.MainActivity
 import io.github.mthanki.nimesha.NimeshaApp
 import io.github.mthanki.nimesha.R
 import io.github.mthanki.nimesha.engine.ChoghadiyaQuality
+import io.github.mthanki.nimesha.engine.CosmicStrings
+import io.github.mthanki.nimesha.engine.CosmicTime
 import io.github.mthanki.nimesha.engine.PanchangEngine
 import io.github.mthanki.nimesha.engine.PanchangSettings
 import io.github.mthanki.nimesha.engine.PanchangSnapshot
@@ -69,7 +71,27 @@ object WidgetRenderer {
             fullIds.forEach { manager.updateAppWidget(it, rv) }
         }
 
-        if (compactIds.isNotEmpty() || fullIds.isNotEmpty()) {
+        val muhurtaIds = manager.getAppWidgetIds(ComponentName(context, MuhurtaWidgetProvider::class.java))
+        if (muhurtaIds.isNotEmpty()) {
+            val rv = buildMuhurta(context, snap, settings)
+            muhurtaIds.forEach { manager.updateAppWidget(it, rv) }
+        }
+
+        val chogIds = manager.getAppWidgetIds(ComponentName(context, ChoghadiyaWidgetProvider::class.java))
+        if (chogIds.isNotEmpty()) {
+            val rv = buildChoghadiya(context, snap, settings)
+            chogIds.forEach { manager.updateAppWidget(it, rv) }
+        }
+
+        val cosmicIds = manager.getAppWidgetIds(ComponentName(context, CosmicWidgetProvider::class.java))
+        if (cosmicIds.isNotEmpty()) {
+            val rv = buildCosmic(context, snap, settings)
+            cosmicIds.forEach { manager.updateAppWidget(it, rv) }
+        }
+
+        val hasAny = compactIds.isNotEmpty() || fullIds.isNotEmpty() ||
+            muhurtaIds.isNotEmpty() || chogIds.isNotEmpty() || cosmicIds.isNotEmpty()
+        if (hasAny) {
             WidgetScheduler.scheduleNext(context, snap.nextWidgetBoundary)
         } else {
             WidgetScheduler.cancel(context)
@@ -159,6 +181,81 @@ object WidgetRenderer {
             setChronometerCountDown(R.id.wf_countdown, true)
             setChronometer(R.id.wf_countdown, base, null, true)
             setOnClickPendingIntent(R.id.widget_full_root, launchIntent(context))
+        }
+    }
+
+    fun buildMuhurta(
+        context: Context,
+        snap: PanchangSnapshot,
+        settings: PanchangSettings
+    ): RemoteViews {
+        val lang = settings.language
+        val zone = settings.city.zoneId
+        val fmt = settings.clockFormat
+        val muh = snap.currentMuhurta
+        val muhName = VedicStrings.muhurta(muh.nameIndex, lang)
+        val muhQuality = VedicMeanings.muhurta(muh.nameIndex, lang).quality
+        val half = if (muh.isDay) VedicStrings.label("day", lang) else VedicStrings.label("night", lang)
+        val remainingMs = (muh.end.toEpochMilli() - snap.moment.toEpochMilli()).coerceAtLeast(1_000L)
+        val base = SystemClock.elapsedRealtime() + remainingMs
+
+        return RemoteViews(context.packageName, R.layout.widget_muhurta).apply {
+            setTextViewText(R.id.wm_eyebrow, VedicStrings.label("muhurta", lang).uppercase())
+            setTextViewText(R.id.wm_index, "${muh.index + 1} / 30")
+            setTextViewText(R.id.wm_name, muhName)
+            setTextColor(R.id.wm_name, qualityColorInt(muhQuality))
+            setTextViewText(R.id.wm_range, TimeFormat.formatRange(muh.start, muh.end, zone, fmt))
+            setTextViewText(R.id.wm_half, "$half · ")
+            setChronometerCountDown(R.id.wm_countdown, true)
+            setChronometer(R.id.wm_countdown, base, null, true)
+            setOnClickPendingIntent(R.id.widget_muhurta_root, launchIntent(context))
+        }
+    }
+
+    fun buildChoghadiya(
+        context: Context,
+        snap: PanchangSnapshot,
+        settings: PanchangSettings
+    ): RemoteViews {
+        val lang = settings.language
+        val curr = snap.currentChoghadiya
+        val currIdx = snap.choghadiyas.indexOfFirst { it.index == curr.index && it.isDay == curr.isDay }.coerceAtLeast(0)
+        val next = snap.choghadiyas.getOrNull(currIdx + 1) ?: snap.choghadiyas.first()
+        val currName = VedicStrings.choghadiya(curr.nameIndex, lang)
+        val nextName = VedicStrings.choghadiya(next.nameIndex, lang)
+        val remainingMs = (curr.end.toEpochMilli() - snap.moment.toEpochMilli()).coerceAtLeast(1_000L)
+        val base = SystemClock.elapsedRealtime() + remainingMs
+
+        return RemoteViews(context.packageName, R.layout.widget_choghadiya).apply {
+            setTextViewText(R.id.wch_eyebrow, VedicStrings.label("choghadiya", lang).uppercase())
+            setTextViewText(R.id.wch_name, currName)
+            setTextColor(R.id.wch_name, qualityColorInt(curr.quality))
+            setTextViewText(R.id.wch_next, "→ $nextName")
+            setChronometerCountDown(R.id.wch_countdown, true)
+            setChronometer(R.id.wch_countdown, base, null, true)
+            setOnClickPendingIntent(R.id.widget_chog_root, launchIntent(context))
+        }
+    }
+
+    fun buildCosmic(
+        context: Context,
+        snap: PanchangSnapshot,
+        settings: PanchangSettings
+    ): RemoteViews {
+        val lang = settings.language
+        val cosmic = CosmicTime.fromSnapshot(snap)
+        val manv = CosmicStrings.manvantaraName(cosmic.manvantaraId, lang)
+        val kalpa = CosmicStrings.label("kalpa_name", lang)
+        val pct = "%.2f%%".format(cosmic.kalpaFraction * 100.0)
+        val srishti = CosmicTime.formatNumber(cosmic.srishtiSamvatYears)
+
+        return RemoteViews(context.packageName, R.layout.widget_cosmic).apply {
+            setTextViewText(R.id.wco_kalpa, "$kalpa · $manv (${cosmic.manvantaraNumber}/14)")
+            setTextViewText(R.id.wco_yuga, "${CosmicStrings.yugaName(cosmic.yuga, lang)} ${CosmicTime.formatNumber(cosmic.kaliRunningYear)} · $pct · Yr ${cosmic.brahmaYearNumber}")
+            setTextViewText(R.id.wco_srishti, "${CosmicStrings.label("srishti_samvat", lang)} $srishti ${CosmicStrings.label("yrs_unit", lang)}")
+            setTextViewText(R.id.wco_clock_lbl, CosmicStrings.label("brahma_day_short", lang))
+            setTextViewText(R.id.wco_clock, cosmic.brahmaClockFormatted(settings.clockFormat))
+            setOnClickPendingIntent(R.id.widget_cosmic_root, launchIntent(context))
         }
     }
 }

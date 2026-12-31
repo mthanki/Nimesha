@@ -5,20 +5,35 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.os.SystemClock
 import android.widget.RemoteViews
 import io.github.mthanki.nimesha.MainActivity
 import io.github.mthanki.nimesha.NimeshaApp
 import io.github.mthanki.nimesha.R
+import io.github.mthanki.nimesha.engine.ChoghadiyaQuality
 import io.github.mthanki.nimesha.engine.PanchangEngine
 import io.github.mthanki.nimesha.engine.PanchangSettings
 import io.github.mthanki.nimesha.engine.PanchangSnapshot
 import io.github.mthanki.nimesha.engine.TimeFormat
+import io.github.mthanki.nimesha.engine.VedicMeanings
 import io.github.mthanki.nimesha.engine.VedicStrings
 import kotlinx.coroutines.runBlocking
 import java.time.Instant
 
 object WidgetRenderer {
+    private val COLOR_BEST = Color.parseColor("#78B87D")
+    private val COLOR_GOOD = Color.parseColor("#E7B85A")
+    private val COLOR_NEUTRAL = Color.parseColor("#B5BDC9")
+    private val COLOR_AVOID = Color.parseColor("#E57463")
+
+    private fun qualityColorInt(quality: ChoghadiyaQuality): Int = when (quality) {
+        ChoghadiyaQuality.BEST -> COLOR_BEST
+        ChoghadiyaQuality.GOOD -> COLOR_GOOD
+        ChoghadiyaQuality.NEUTRAL -> COLOR_NEUTRAL
+        ChoghadiyaQuality.AVOID -> COLOR_AVOID
+    }
+
     private fun launchIntent(context: Context): PendingIntent {
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -72,17 +87,24 @@ object WidgetRenderer {
         val maas = VedicStrings.maas(snap.displayMaasIndex(settings.maasSystem), snap.isAdhikMaas, lang)
         val tithiStr = VedicStrings.tithiShort(snap.tithi, lang)
         val muhurta = VedicStrings.muhurta(snap.currentMuhurta.nameIndex, lang)
+        val muhQuality = VedicMeanings.muhurta(snap.currentMuhurta.nameIndex, lang).quality
         val chog = VedicStrings.choghadiya(snap.currentChoghadiya.nameIndex, lang)
+        val chogQuality = snap.currentChoghadiya.quality
         val sunStr = "↑ ${TimeFormat.format(snap.ahoratraSunrise, zone, fmt)}  ↓ ${TimeFormat.format(snap.ahoratraSunset, zone, fmt)}"
+        val boundaryLbl = VedicStrings.boundaryLabel(snap.nextWidgetBoundaryKind, lang)
+            .lowercase().replaceFirstChar { it.uppercase() }
 
         val remainingMs = (snap.nextWidgetBoundary.toEpochMilli() - snap.moment.toEpochMilli()).coerceAtLeast(1_000L)
         val base = SystemClock.elapsedRealtime() + remainingMs
 
         return RemoteViews(context.packageName, R.layout.widget_compact).apply {
             setTextViewText(R.id.wc_tithi, "$maas · $tithiStr")
-            setTextViewText(R.id.wc_muhurta_chog, "$muhurta · $chog")
+            setTextViewText(R.id.wc_muhurta, muhurta)
+            setTextColor(R.id.wc_muhurta, qualityColorInt(muhQuality))
+            setTextViewText(R.id.wc_choghadiya, chog)
+            setTextColor(R.id.wc_choghadiya, qualityColorInt(chogQuality))
             setTextViewText(R.id.wc_sun, sunStr)
-            setTextViewText(R.id.wc_next_label, VedicStrings.label("choghadiya", lang).take(6).uppercase())
+            setTextViewText(R.id.wc_next_label, boundaryLbl)
             setChronometerCountDown(R.id.wc_countdown, true)
             setChronometer(R.id.wc_countdown, base, null, true)
             setOnClickPendingIntent(R.id.widget_compact_root, launchIntent(context))
@@ -109,20 +131,28 @@ object WidgetRenderer {
         val nakEnd = TimeFormat.format(snap.nakshatra.end, zone, fmt)
         val padaLbl = VedicStrings.label("pada_short", lang)
         val muhurta = VedicStrings.muhurta(snap.currentMuhurta.nameIndex, lang)
+        val muhQuality = VedicMeanings.muhurta(snap.currentMuhurta.nameIndex, lang).quality
         val chog = VedicStrings.choghadiya(snap.currentChoghadiya.nameIndex, lang)
+        val chogQuality = snap.currentChoghadiya.quality
         val vedicPos = "${VedicStrings.label("kala", lang)} ${snap.puranicTime.kala} · ${VedicStrings.label("ghati", lang)} ${snap.siddhanticTime.ghati}"
         val rahu = "${VedicStrings.label("rahu_kaal", lang)} ${TimeFormat.formatRange(snap.rahuKaal.start, snap.rahuKaal.end, zone, fmt)}"
         val sunStr = "↑ ${TimeFormat.format(snap.ahoratraSunrise, zone, fmt)}  ↓ ${TimeFormat.format(snap.ahoratraSunset, zone, fmt)}"
         val until = VedicStrings.label("until", lang)
+        val boundaryLbl = VedicStrings.boundaryLabel(snap.nextWidgetBoundaryKind, lang)
+            .lowercase().replaceFirstChar { it.uppercase() }
 
         val remainingMs = (snap.nextWidgetBoundary.toEpochMilli() - snap.moment.toEpochMilli()).coerceAtLeast(1_000L)
         val base = SystemClock.elapsedRealtime() + remainingMs
 
         return RemoteViews(context.packageName, R.layout.widget_full).apply {
             setTextViewText(R.id.wf_samvat_line, "${VedicStrings.label("vs_short", lang)} $vs · $samvatsara · $ayana · $ritu")
+            setTextViewText(R.id.wf_next_label, boundaryLbl)
             setTextViewText(R.id.wf_tithi_line, "$maas · $tithiStr · $until $tithiEnd")
             setTextViewText(R.id.wf_vara_nak, "$vara · $nak ($padaLbl${snap.nakshatra.pada}) · $until $nakEnd")
-            setTextViewText(R.id.wf_muhurta_chog, "$muhurta · $chog")
+            setTextViewText(R.id.wf_muhurta, muhurta)
+            setTextColor(R.id.wf_muhurta, qualityColorInt(muhQuality))
+            setTextViewText(R.id.wf_choghadiya, chog)
+            setTextColor(R.id.wf_choghadiya, qualityColorInt(chogQuality))
             setTextViewText(R.id.wf_vedic_pos, vedicPos)
             setTextViewText(R.id.wf_rahu, rahu)
             setTextViewText(R.id.wf_sun, sunStr)

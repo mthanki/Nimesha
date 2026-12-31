@@ -185,7 +185,7 @@ fun CalendarScreen(
                             Text(
                                 text = maasLabels.joinToString(" · "),
                                 color = if (hasAdhik) p.gold else p.textSecondary,
-                                fontSize = 10.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = if (hasAdhik) FontWeight.SemiBold else FontWeight.Normal,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -230,7 +230,7 @@ fun CalendarScreen(
                             text = VedicStrings.weekdayShort(d, lang),
                             modifier = Modifier.weight(1f),
                             color = p.textSecondary,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             textAlign = TextAlign.Center
                         )
@@ -433,7 +433,7 @@ private fun MonthYearJumpDialog(
                         FilterChip(
                             selected = pickerYear == yr,
                             onClick = { pickerYear = yr },
-                            label = { Text("$yr", fontSize = 11.sp) },
+                            label = { Text("$yr", fontSize = 12.sp) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = p.accent.copy(alpha = 0.22f),
                                 selectedLabelColor = p.accent,
@@ -532,8 +532,8 @@ private fun DayCell(
                 Text(
                     text = tTag,
                     color = p.textSecondary,
-                    fontSize = 9.sp,
-                    lineHeight = 10.sp,
+                    fontSize = 11.sp,
+                    lineHeight = 12.sp,
                     maxLines = 1
                 )
                 Row(
@@ -563,6 +563,6 @@ private fun LegendDot(color: Color, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(modifier = Modifier.size(6.dp).background(color, CircleShape))
         Spacer(modifier = Modifier.width(3.dp))
-        Text(text = label, color = p.textSecondary, fontSize = 10.sp, maxLines = 1)
+        Text(text = label, color = p.textSecondary, fontSize = 11.sp, maxLines = 1)
     }
 }

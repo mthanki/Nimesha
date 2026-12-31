@@ -473,4 +473,15 @@ object VedicStrings {
             Language.SA -> arrayOf("रवि", "सोम", "भौम", "बुध", "गुरु", "शुक्र", "शनि")[i]
         }
     }
+
+    fun boundaryLabel(kind: BoundaryKind, lang: Language): String = when (kind) {
+        BoundaryKind.MUHURTA -> label("muhurta", lang).uppercase()
+        BoundaryKind.CHOGHADIYA -> label("choghadiya", lang).uppercase()
+        BoundaryKind.TITHI -> label("tithi", lang).uppercase()
+        BoundaryKind.NAKSHATRA -> label("nakshatra", lang).uppercase()
+        BoundaryKind.SUNRISE -> label("sunrise", lang).uppercase()
+        BoundaryKind.SUNSET -> label("sunset", lang).uppercase()
+        BoundaryKind.RAHU_START -> label("rahu_kaal", lang).uppercase()
+        BoundaryKind.RAHU_END -> pick(lang, "RAHU END", "राहु समाप्ति", "રાહુ પૂર્ણ", "राहुसमाप्तिः")
+    }
 }

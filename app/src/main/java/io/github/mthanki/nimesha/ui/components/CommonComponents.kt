@@ -135,7 +135,7 @@ fun M3SegmentedToggle(
                 label = {
                     Text(
                         text = label,
-                        fontSize = if (compactText) 11.sp else 12.5.sp,
+                        fontSize = if (compactText) 11.5.sp else 12.5.sp,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -172,7 +172,7 @@ fun SectionHeader(
             Text(
                 text = title.uppercase(),
                 color = p.accent,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.85.sp,
                 maxLines = 1,
@@ -193,7 +193,7 @@ fun SectionHeader(
             Text(
                 text = trailing,
                 color = p.textSecondary,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -256,7 +256,7 @@ fun KeyValueRow(
                 Text(
                     text = sub,
                     color = p.textSecondary,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

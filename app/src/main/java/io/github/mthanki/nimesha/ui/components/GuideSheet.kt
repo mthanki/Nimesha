@@ -93,7 +93,7 @@ fun TermExplainerSheet(
                                 Text(
                                     text = qualityLabel(m.quality).uppercase(),
                                     color = qColor,
-                                    fontSize = 10.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.6.sp
                                 )
@@ -102,7 +102,7 @@ fun TermExplainerSheet(
                         Text(
                             text = eyebrowText.uppercase(),
                             color = p.textSecondary,
-                            fontSize = 10.sp,
+                            fontSize = 11.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = 0.7.sp
                         )
@@ -192,7 +192,7 @@ fun TermExplainerSheet(
                     Text(
                         text = VedicGuide.categoryLabel(target.topic.category, language).uppercase(),
                         color = p.accent,
-                        fontSize = 10.5.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = 0.8.sp
                     )

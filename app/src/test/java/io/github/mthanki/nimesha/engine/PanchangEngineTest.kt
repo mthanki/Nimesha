@@ -172,4 +172,19 @@ class PanchangEngineTest {
         val diffMin = kotlin.math.abs(Duration.between(expectedEnd, endIst).toMinutes())
         assertTrue("Expected Shukla Pratipada end ~2026-12-10 08:46 IST, got $endIst (diff=${diffMin}m)", diffMin <= 5)
     }
+
+    @Test
+    fun widgetBoundaryKindTracksActualExpiringWindow() {
+        // 2026-12-31 21:32 IST in Ahmedabad:
+        // Pushan Muhurta ends ~21:37 (5m away), Udveg Choghadiya ends ~23:03 -> must select MUHURTA!
+        val at2132 = PanchangEngine.compute(atLocal("2026-12-31", "21:32:00"), settings)
+        assertEquals(BoundaryKind.MUHURTA, at2132.nextWidgetBoundaryKind)
+        assertEquals("MUHURTA", VedicStrings.boundaryLabel(at2132.nextWidgetBoundaryKind, Language.EN))
+
+        // 2026-12-31 21:20 IST in Ahmedabad:
+        // Labh Choghadiya ends ~21:23 (3m away), Pushan Muhurta ends ~21:37 -> must select CHOGHADIYA!
+        val at2120 = PanchangEngine.compute(atLocal("2026-12-31", "21:20:00"), settings)
+        assertEquals(BoundaryKind.CHOGHADIYA, at2120.nextWidgetBoundaryKind)
+        assertEquals("CHOGHADIYA", VedicStrings.boundaryLabel(at2120.nextWidgetBoundaryKind, Language.EN))
+    }
 }

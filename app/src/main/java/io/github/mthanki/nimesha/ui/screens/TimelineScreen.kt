@@ -83,7 +83,7 @@ fun TimelineScreen(
         Text(
             text = "${snapshot.city.name} · ${snapshot.vedicDate} (${VedicStrings.vara(snapshot.varaIndex, lang)})",
             color = p.textSecondary,
-            fontSize = 11.5.sp,
+            fontSize = 12.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -114,9 +114,9 @@ fun TimelineScreen(
                 Text(
                     text = "${VedicStrings.label("day", lang).uppercase()} · ↑ ${formatTime(snapshot.ahoratraSunrise, zone, fmt)} – ↓ ${formatTime(snapshot.ahoratraSunset, zone, fmt)}",
                     color = p.gold,
-                    fontSize = 10.5.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.6.sp,
+                    letterSpacing = 0.5.sp,
                     modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
                 )
             }
@@ -127,9 +127,9 @@ fun TimelineScreen(
                 Text(
                     text = "${VedicStrings.label("night", lang).uppercase()} · ↓ ${formatTime(snapshot.ahoratraSunset, zone, fmt)} – ↑ ${formatTime(snapshot.nextSunrise, zone, fmt)}",
                     color = p.accent,
-                    fontSize = 10.5.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.6.sp,
+                    letterSpacing = 0.5.sp,
                     modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)
                 )
             }
@@ -214,7 +214,7 @@ private fun TimelineRow(
                     Text(
                         text = badge,
                         color = qColor,
-                        fontSize = 9.5.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.6.sp
                     )
@@ -223,7 +223,7 @@ private fun TimelineRow(
             Text(
                 text = formatRange(item.start, item.end, zone, prefs.panchang.clockFormat),
                 color = if (isNow) p.textPrimary else p.textSecondary,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 fontFamily = FontFamily.Monospace,
                 maxLines = 1
             )

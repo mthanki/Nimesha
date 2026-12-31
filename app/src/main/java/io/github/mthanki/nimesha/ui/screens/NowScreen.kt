@@ -227,7 +227,7 @@ fun NowScreen(
                     Text(
                         text = unitLabels,
                         color = p.accent,
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -271,14 +271,14 @@ fun NowScreen(
                         Text(
                             text = pulsePrimary,
                             color = p.textSecondary,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = pulseCounter,
                             color = p.textSecondary.copy(alpha = 0.85f),
-                            fontSize = 10.5.sp,
+                            fontSize = 12.sp,
                             fontFamily = FontFamily.Monospace,
                             maxLines = 1
                         )
@@ -307,7 +307,7 @@ fun NowScreen(
                         Text(
                             text = if (snapshot.isDaytime) VedicStrings.label("day", lang) else VedicStrings.label("night", lang),
                             color = p.textSecondary,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             maxLines = 1
                         )
                         Text(
@@ -324,7 +324,7 @@ fun NowScreen(
                         Text(
                             text = "${VedicStrings.label("pre_sunrise_prefix", lang)} ${snapshot.vedicDate} (${VedicStrings.vara(snapshot.varaIndex, lang)})",
                             color = p.gold,
-                            fontSize = 10.5.sp,
+                            fontSize = 12.sp,
                             maxLines = 2
                         )
                     }
@@ -357,7 +357,7 @@ fun NowScreen(
                         Text(
                             text = VedicStrings.label("muhurta", lang).uppercase(),
                             color = p.accent,
-                            fontSize = 10.sp,
+                            fontSize = 11.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = 0.7.sp
                         )
@@ -373,14 +373,14 @@ fun NowScreen(
                         Text(
                             text = formatRange(snapshot.currentMuhurta.start, snapshot.currentMuhurta.end, zone, fmt),
                             color = p.textSecondary,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = formatDurationShort(snapshot.moment, snapshot.currentMuhurta.end),
                             color = p.accent,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontFamily = FontFamily.Monospace,
                             maxLines = 1
                         )
@@ -415,7 +415,7 @@ fun NowScreen(
                             Text(
                                 text = VedicStrings.label("choghadiya", lang).uppercase(),
                                 color = cColor,
-                                fontSize = 10.sp,
+                                fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 letterSpacing = 0.7.sp,
                                 maxLines = 1,
@@ -434,14 +434,14 @@ fun NowScreen(
                         Text(
                             text = formatRange(snapshot.currentChoghadiya.start, snapshot.currentChoghadiya.end, zone, fmt),
                             color = p.textSecondary,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = formatDurationShort(snapshot.moment, snapshot.currentChoghadiya.end),
                             color = cColor,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontFamily = FontFamily.Monospace,
                             maxLines = 1
                         )
@@ -648,7 +648,7 @@ fun NowScreen(
                                         Text(
                                             text = m.subtitle,
                                             color = p.textSecondary,
-                                            fontSize = 11.sp
+                                            fontSize = 12.sp
                                         )
                                     }
                                 }

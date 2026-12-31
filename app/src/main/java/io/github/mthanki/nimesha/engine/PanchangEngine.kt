@@ -135,15 +135,17 @@ object PanchangEngine {
         )
 
         val candidateBoundaries = listOfNotNull(
-            currentMuhurta.end,
-            currentChoghadiya.end,
-            tithi.end,
-            nakshatra.end,
-            if (isDaytime) ahoratraSunset else nextSunrise,
-            if (now.isBefore(rahuKaal.start)) rahuKaal.start else null,
-            if (now.isBefore(rahuKaal.end)) rahuKaal.end else null
-        ).filter { it.isAfter(now) }
-        val nextWidgetBoundary = candidateBoundaries.minOrNull() ?: now.plusSeconds(1800)
+            currentMuhurta.end to BoundaryKind.MUHURTA,
+            currentChoghadiya.end to BoundaryKind.CHOGHADIYA,
+            tithi.end to BoundaryKind.TITHI,
+            nakshatra.end to BoundaryKind.NAKSHATRA,
+            (if (isDaytime) ahoratraSunset else nextSunrise) to (if (isDaytime) BoundaryKind.SUNSET else BoundaryKind.SUNRISE),
+            if (now.isBefore(rahuKaal.start)) rahuKaal.start to BoundaryKind.RAHU_START else null,
+            if (now.isBefore(rahuKaal.end)) rahuKaal.end to BoundaryKind.RAHU_END else null
+        ).filter { it.first.isAfter(now) }
+        val earliestBoundary = candidateBoundaries.minByOrNull { it.first }
+        val nextWidgetBoundary = earliestBoundary?.first ?: now.plusSeconds(1800)
+        val nextWidgetBoundaryKind = earliestBoundary?.second ?: BoundaryKind.MUHURTA
 
         return PanchangSnapshot(
             moment = now,
@@ -190,7 +192,8 @@ object PanchangEngine {
             yamaganda = yamaganda,
             gulika = gulika,
             vratMarkers = vratMarkers,
-            nextWidgetBoundary = nextWidgetBoundary
+            nextWidgetBoundary = nextWidgetBoundary,
+            nextWidgetBoundaryKind = nextWidgetBoundaryKind
         )
     }
 

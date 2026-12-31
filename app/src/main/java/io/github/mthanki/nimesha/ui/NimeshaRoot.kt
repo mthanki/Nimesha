@@ -93,7 +93,7 @@ fun NimeshaRoot(viewModel: MainViewModel) {
                                 label = {
                                     Text(
                                         text = label,
-                                        fontSize = 10.sp,
+                                        fontSize = 11.sp,
                                         softWrap = false,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis

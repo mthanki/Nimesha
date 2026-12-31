@@ -37,6 +37,17 @@ enum class VratType {
     FESTIVAL
 }
 
+enum class BoundaryKind {
+    MUHURTA,
+    CHOGHADIYA,
+    TITHI,
+    NAKSHATRA,
+    SUNRISE,
+    SUNSET,
+    RAHU_START,
+    RAHU_END
+}
+
 data class City(
     val id: String,
     val name: String,
@@ -148,7 +159,8 @@ data class PanchangSnapshot(
     val yamaganda: TimeWindow,
     val gulika: TimeWindow,
     val vratMarkers: List<VratMarker>,
-    val nextWidgetBoundary: Instant
+    val nextWidgetBoundary: Instant,
+    val nextWidgetBoundaryKind: BoundaryKind = BoundaryKind.MUHURTA
 ) {
     fun displayMaasIndex(system: MaasSystem): Int =
         if (system == MaasSystem.AMANTA) amantaMaasIndex else purnimantaMaasIndex

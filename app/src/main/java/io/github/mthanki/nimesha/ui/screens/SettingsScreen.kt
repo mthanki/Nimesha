@@ -101,7 +101,7 @@ fun SettingsScreen(
             Text(
                 text = "100% offline · zero permissions · pure Kotlin math",
                 color = p.textSecondary,
-                fontSize = 11.5.sp
+                fontSize = 12.sp
             )
         }
 
@@ -124,12 +124,12 @@ fun SettingsScreen(
                         Text(
                             text = "${prefs.panchang.city.region} · ${prefs.panchang.city.timeZoneId}",
                             color = p.textSecondary,
-                            fontSize = 11.5.sp
+                            fontSize = 12.sp
                         )
                         Text(
                             text = "%.4f° N, %.4f° E".format(prefs.panchang.city.latitude, prefs.panchang.city.longitude),
                             color = p.textSecondary,
-                            fontSize = 10.5.sp
+                            fontSize = 12.sp
                         )
                     }
                     FilledTonalButton(
@@ -188,11 +188,11 @@ fun SettingsScreen(
                                     Text(
                                         text = "${city.region} · ${city.timeZoneId}",
                                         color = p.textSecondary,
-                                        fontSize = 10.5.sp
+                                        fontSize = 12.sp
                                     )
                                 }
                                 if (selected) {
-                                    Text("Active", color = p.accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                    Text("Active", color = p.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
                             HorizontalDivider(color = p.border.copy(alpha = 0.45f))
@@ -238,7 +238,7 @@ fun SettingsScreen(
                     onSelect = { onSelectScale(if (it == 0) TimeScale.PURANIC else TimeScale.SIDDHANTIC) }
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(VedicStrings.label("time_format", lang), color = p.textSecondary, fontSize = 11.5.sp)
+                Text(VedicStrings.label("time_format", lang), color = p.textSecondary, fontSize = 12.sp)
                 Spacer(modifier = Modifier.height(6.dp))
                 M3SegmentedToggle(
                     options = listOf("12h AM/PM", "24-hour"),
@@ -265,7 +265,7 @@ fun SettingsScreen(
                 Text(
                     text = VedicStrings.label("guide_subtitle", lang),
                     color = p.textSecondary,
-                    fontSize = 11.sp
+                    fontSize = 12.sp
                 )
             }
         }
@@ -274,7 +274,7 @@ fun SettingsScreen(
         item {
             NimeshaCard {
                 SectionHeader(title = "Calendar Traditions")
-                Text("Maas System", color = p.textSecondary, fontSize = 11.5.sp)
+                Text("Maas System", color = p.textSecondary, fontSize = 12.sp)
                 Spacer(modifier = Modifier.height(6.dp))
                 M3SegmentedToggle(
                     options = listOf("Amanta", "Purnimanta"),
@@ -282,7 +282,7 @@ fun SettingsScreen(
                     onSelect = { onSelectMaas(if (it == 0) MaasSystem.AMANTA else MaasSystem.PURNIMANTA) }
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                Text("Vikram Samvat", color = p.textSecondary, fontSize = 11.5.sp)
+                Text("Vikram Samvat", color = p.textSecondary, fontSize = 12.sp)
                 Spacer(modifier = Modifier.height(6.dp))
                 M3SegmentedToggle(
                     options = listOf("Kartikadi (GJ)", "Chaitradi"),
@@ -290,7 +290,7 @@ fun SettingsScreen(
                     onSelect = { onSelectSamvat(if (it == 0) SamvatSystem.KARTIKADI else SamvatSystem.CHAITRADI) }
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                Text("Ekadashi Tradition", color = p.textSecondary, fontSize = 11.5.sp)
+                Text("Ekadashi Tradition", color = p.textSecondary, fontSize = 12.sp)
                 Spacer(modifier = Modifier.height(6.dp))
                 M3SegmentedToggle(
                     options = listOf("Smarta", "Vaishnava"),
@@ -330,7 +330,7 @@ fun SettingsScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Red Night Mode", color = p.textPrimary, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
-                        Text("Ultra-low glare red-on-black for nighttime viewing.", color = p.textSecondary, fontSize = 11.5.sp)
+                        Text("Ultra-low glare red-on-black for nighttime viewing.", color = p.textSecondary, fontSize = 12.sp)
                     }
                     Switch(
                         checked = prefs.redNightMode,
@@ -389,13 +389,13 @@ fun SettingsScreen(
             NimeshaCard {
                 SectionHeader(title = "Privacy & License")
                 Text(
-                    text = "MIT License · Nimesha v0.4.1\n" +
+                    text = "MIT License · Nimesha v0.4.2\n" +
                         "• Pure Kotlin astronomy (Jean Meeus Ch. 25/47 + Lahiri/Chitrapaksha ayanamsha + NOAA sunrise/sunset). No AGPL ephemeris.\n" +
                         "• Zero INTERNET, storage, or location permissions.\n" +
                         "• Zero analytics, Play Services, or closed SDKs.\n" +
                         "• Vector graphics & Compose Canvas only.",
                     color = p.textSecondary,
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     lineHeight = 17.sp
                 )
             }

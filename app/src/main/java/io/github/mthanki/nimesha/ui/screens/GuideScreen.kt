@@ -252,7 +252,7 @@ fun GuideScreen(
                 Text(
                     text = VedicStrings.label("guide_subtitle", lang),
                     color = p.textSecondary,
-                    fontSize = 11.5.sp
+                    fontSize = 12.sp
                 )
                 Spacer(modifier = Modifier.height(12.dp))
 
@@ -342,7 +342,7 @@ fun GuideScreen(
                             Text(
                                 text = VedicStrings.label("reference_dict", lang).uppercase(),
                                 color = p.accent,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 letterSpacing = 0.85.sp,
                                 modifier = Modifier.padding(top = 6.dp)
@@ -437,7 +437,7 @@ fun GuideScreen(
                                     Text(
                                         text = VedicStrings.label("reference", lang).uppercase(),
                                         color = p.accent,
-                                        fontSize = 10.5.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         letterSpacing = 0.8.sp,
                                         modifier = Modifier.padding(top = 4.dp)
@@ -497,7 +497,7 @@ private fun SubPageTopBar(
             Text(
                 text = countLabel,
                 color = p.textSecondary,
-                fontSize = 11.5.sp
+                fontSize = 12.sp
             )
         }
     }
@@ -546,7 +546,7 @@ private fun TopicGridCard(
                 Text(
                     text = badge,
                     color = p.textSecondary,
-                    fontSize = 10.sp,
+                    fontSize = 11.5.sp,
                     maxLines = 1
                 )
             }
@@ -562,7 +562,7 @@ private fun TopicGridCard(
             Text(
                 text = subtitle,
                 color = p.textSecondary,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -588,7 +588,7 @@ private fun ConceptCard(
             Text(
                 text = VedicGuide.categoryLabel(entry.topic.category, lang).uppercase(),
                 color = p.accent,
-                fontSize = 9.5.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.7.sp
             )
@@ -654,7 +654,7 @@ private fun ReferenceTermRow(
                 Text(
                     text = term.deityOrRuler,
                     color = p.textSecondary,
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

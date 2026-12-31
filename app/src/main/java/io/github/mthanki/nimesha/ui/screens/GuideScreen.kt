@@ -1,13 +1,12 @@
 package io.github.mthanki.nimesha.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,12 +22,15 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material.icons.outlined.Timelapse
+import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -65,263 +68,504 @@ import io.github.mthanki.nimesha.ui.components.qualityColor
 import io.github.mthanki.nimesha.ui.theme.LocalNimeshaPalette
 import java.time.Instant
 
-private enum class GuideFilter { ALL, TIME, DAY, CALENDAR, REFERENCE, WIDGETS }
+private sealed interface GuideDestination {
+    data object Hub : GuideDestination
+    data class TopicPage(val category: GuideCategory) : GuideDestination
+    data class ReferencePage(val refId: String) : GuideDestination
+}
 
-private data class ReferenceSection(
+private data class RefSection(
     val id: String,
     val title: String,
-    val count: Int,
     val entries: List<TermMeaning>
 )
 
 /**
- * Dedicated 5th bottom-nav tab: full offline Vedic & Panchang reference hub.
- * Single silky LazyColumn with real-time search, category FilterChips,
- * 20 concept cards, and 6 interactive collapsible Reference accordions
- * (tapping any term opens its 1-tap meaning sheet!).
+ * Clean Hub + Drill-Down Guide tab (zero filter-chip clutter!).
+ * - Landing Hub: Search bar + 2×2 M3 Topic Grid + Reference Dictionary grouped rows.
+ * - Sub-pages: Focused Topic list or Reference list with back bar & BackHandler.
+ * - Search: Flat inline matching concepts + reference terms (1-tap meaning sheet).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GuideScreen(
     prefs: UserPreferences,
     highlightedTopic: GuideTopic?,
+    hubResetKey: Int,
     onClearHighlight: () -> Unit,
     onExplain: (ExplainerTarget) -> Unit
 ) {
     val p = LocalNimeshaPalette.current
     val lang = prefs.panchang.language
     var query by remember { mutableStateOf("") }
-    var filter by remember { mutableStateOf(GuideFilter.ALL) }
-    var expandedRefs by remember { mutableStateOf(setOf("choghadiya")) }
-    val listState = rememberLazyListState()
+    var destination by remember { mutableStateOf<GuideDestination>(GuideDestination.Hub) }
 
     val allTopics = remember(lang) { VedicGuide.allEntries(lang) }
     val allRefSections = remember(lang) {
         listOf(
-            ReferenceSection(
-                "muhurta",
-                VedicStrings.label("muhurta", lang) + " (30)",
-                30,
-                (0 until 30).map { VedicMeanings.muhurta(it, lang) }
-            ),
-            ReferenceSection(
-                "choghadiya",
-                VedicStrings.label("choghadiya", lang) + " (7)",
-                7,
-                (0 until 7).map { VedicMeanings.choghadiya(it, lang) }
-            ),
-            ReferenceSection(
-                "nakshatra",
-                VedicStrings.label("nakshatra", lang) + " (27)",
-                27,
-                (0 until 27).map { VedicMeanings.nakshatra(it, lang) }
-            ),
-            ReferenceSection(
-                "tithi",
-                VedicStrings.label("tithi", lang) + " (15)",
-                15,
-                (0 until 15).map { VedicMeanings.tithi(TithiInfo(it, Paksha.SHUKLA, it + 1, Instant.EPOCH), lang) }
-            ),
-            ReferenceSection(
-                "hora",
-                VedicStrings.label("hora", lang) + " (7)",
-                7,
-                (0 until 7).map { VedicMeanings.hora(it, lang) }
-            ),
-            ReferenceSection(
-                "prahar",
-                VedicStrings.label("prahar", lang) + " (8)",
-                8,
-                (0 until 8).map { VedicMeanings.prahar(it, lang) }
-            )
+            RefSection("muhurta", VedicStrings.label("muhurta", lang), (0 until 30).map { VedicMeanings.muhurta(it, lang) }),
+            RefSection("choghadiya", VedicStrings.label("choghadiya", lang), (0 until 7).map { VedicMeanings.choghadiya(it, lang) }),
+            RefSection("nakshatra", VedicStrings.label("nakshatra", lang), (0 until 27).map { VedicMeanings.nakshatra(it, lang) }),
+            RefSection("tithi", VedicStrings.label("tithi", lang), (0 until 15).map { VedicMeanings.tithi(TithiInfo(it, Paksha.SHUKLA, it + 1, Instant.EPOCH), lang) }),
+            RefSection("hora", VedicStrings.label("hora", lang), (0 until 7).map { VedicMeanings.hora(it, lang) }),
+            RefSection("prahar", VedicStrings.label("prahar", lang), (0 until 8).map { VedicMeanings.prahar(it, lang) })
         )
     }
 
-    // Jump straight to the highlighted topic when navigated from a 1-tap popup's "Learn more"
+    // Re-tapping Guide tab in bottom nav returns cleanly to the Hub
+    LaunchedEffect(hubResetKey) {
+        if (hubResetKey > 0) {
+            destination = GuideDestination.Hub
+            query = ""
+            onClearHighlight()
+        }
+    }
+
+    // Jumping from a 1-tap popup's "Learn more" opens the exact matching Topic drill-down page!
     LaunchedEffect(highlightedTopic) {
         if (highlightedTopic != null) {
             query = ""
-            filter = when (highlightedTopic.category) {
-                GuideCategory.TIME -> GuideFilter.TIME
-                GuideCategory.DAY -> GuideFilter.DAY
-                GuideCategory.CALENDAR -> GuideFilter.CALENDAR
-                GuideCategory.WIDGETS -> GuideFilter.WIDGETS
-            }
-            val idx = allTopics.filter { it.topic.category == highlightedTopic.category }
-                .indexOfFirst { it.topic == highlightedTopic }
-            if (idx >= 0) {
-                listState.animateScrollToItem(idx + 1)
-            }
+            destination = GuideDestination.TopicPage(highlightedTopic.category)
         }
     }
 
-    val q = query.trim().lowercase()
-    val filteredTopics = remember(allTopics, filter, q) {
-        if (filter == GuideFilter.REFERENCE) emptyList()
-        else allTopics.filter { entry ->
-            val catOk = when (filter) {
-                GuideFilter.ALL -> true
-                GuideFilter.TIME -> entry.topic.category == GuideCategory.TIME
-                GuideFilter.DAY -> entry.topic.category == GuideCategory.DAY
-                GuideFilter.CALENDAR -> entry.topic.category == GuideCategory.CALENDAR
-                GuideFilter.WIDGETS -> entry.topic.category == GuideCategory.WIDGETS
-                GuideFilter.REFERENCE -> false
-            }
-            val qOk = q.isEmpty() ||
-                entry.title.lowercase().contains(q) ||
-                entry.summary.lowercase().contains(q) ||
-                entry.detail.lowercase().contains(q) ||
-                VedicGuide.entry(entry.topic, Language.EN).title.lowercase().contains(q)
-            catOk && qOk
-        }
+    // System back inside a drill-down returns smoothly to the Guide Hub
+    BackHandler(enabled = destination != GuideDestination.Hub) {
+        destination = GuideDestination.Hub
+        onClearHighlight()
     }
 
-    val filteredRefs = remember(allRefSections, filter, q) {
-        if (filter != GuideFilter.ALL && filter != GuideFilter.REFERENCE) emptyList()
-        else allRefSections.mapNotNull { sec ->
-            if (q.isEmpty()) sec
-            else {
-                val hits = sec.entries.filterIndexed { idx, m ->
-                    val enMatch = when (sec.id) {
-                        "muhurta" -> VedicStrings.muhurta(idx, Language.EN)
-                        "choghadiya" -> VedicStrings.choghadiya(idx, Language.EN)
-                        "nakshatra" -> VedicStrings.nakshatra(idx, Language.EN)
-                        "hora" -> VedicStrings.hora(idx, Language.EN)
-                        "prahar" -> VedicStrings.prahar(idx, Language.EN)
-                        else -> m.title
+    when (val dest = destination) {
+        is GuideDestination.TopicPage -> {
+            val catEntries = remember(allTopics, dest.category) {
+                allTopics.filter { it.topic.category == dest.category }
+            }
+            val listState = rememberLazyListState()
+            LaunchedEffect(highlightedTopic, dest.category) {
+                val idx = catEntries.indexOfFirst { it.topic == highlightedTopic }
+                if (idx >= 0) listState.animateScrollToItem(idx)
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(p.background)
+                    .padding(horizontal = 14.dp)
+            ) {
+                SubPageTopBar(
+                    title = VedicGuide.categoryLabel(dest.category, lang),
+                    countLabel = countLabel(catEntries.size, lang),
+                    onBack = {
+                        destination = GuideDestination.Hub
+                        onClearHighlight()
                     }
-                    m.title.lowercase().contains(q) ||
-                        m.deityOrRuler.lowercase().contains(q) ||
-                        m.meaning.lowercase().contains(q) ||
-                        m.guidance.lowercase().contains(q) ||
-                        enMatch.lowercase().contains(q)
-                }
-                if (hits.isEmpty()) null else sec.copy(entries = hits, count = hits.size)
-            }
-        }
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(p.background)
-            .padding(horizontal = 14.dp)
-    ) {
-        Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = VedicStrings.label("guide", lang),
-            color = p.textPrimary,
-            fontSize = 21.sp,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = VedicStrings.label("guide_subtitle", lang),
-            color = p.textSecondary,
-            fontSize = 11.5.sp
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-
-        OutlinedTextField(
-            value = query,
-            onValueChange = {
-                query = it
-                if (highlightedTopic != null) onClearHighlight()
-            },
-            singleLine = true,
-            placeholder = { Text(VedicStrings.label("search_guide", lang), fontSize = 13.sp) },
-            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = p.textSecondary) },
-            trailingIcon = {
-                if (query.isNotEmpty()) {
-                    IconButton(onClick = { query = "" }) {
-                        Icon(Icons.Outlined.Close, contentDescription = "Clear", tint = p.textSecondary)
+                )
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(catEntries, key = { it.topic.name }) { entry ->
+                        ConceptCard(
+                            entry = entry,
+                            lang = lang,
+                            highlighted = entry.topic == highlightedTopic
+                        )
                     }
                 }
-            },
-            shape = RoundedCornerShape(16.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = p.accent,
-                unfocusedBorderColor = p.border.copy(alpha = 0.7f),
-                focusedContainerColor = p.surface,
-                unfocusedContainerColor = p.surface,
-                focusedTextColor = p.textPrimary,
-                unfocusedTextColor = p.textPrimary
-            ),
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(modifier = Modifier.height(8.dp))
+            }
+        }
 
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp)
-        ) {
-            val chips = listOf(
-                GuideFilter.ALL to VedicStrings.label("all", lang),
-                GuideFilter.TIME to VedicGuide.categoryLabel(GuideCategory.TIME, lang),
-                GuideFilter.DAY to VedicGuide.categoryLabel(GuideCategory.DAY, lang),
-                GuideFilter.CALENDAR to VedicGuide.categoryLabel(GuideCategory.CALENDAR, lang),
-                GuideFilter.REFERENCE to VedicStrings.label("reference", lang),
-                GuideFilter.WIDGETS to VedicGuide.categoryLabel(GuideCategory.WIDGETS, lang)
-            )
-            chips.forEach { (f, label) ->
-                FilterChip(
-                    selected = filter == f,
-                    onClick = {
-                        filter = f
-                        if (highlightedTopic != null) onClearHighlight()
+        is GuideDestination.ReferencePage -> {
+            val section = allRefSections.firstOrNull { it.id == dest.refId } ?: allRefSections.first()
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(p.background)
+                    .padding(horizontal = 14.dp)
+            ) {
+                SubPageTopBar(
+                    title = "${section.title} (${section.entries.size})",
+                    countLabel = null,
+                    onBack = { destination = GuideDestination.Hub }
+                )
+                LazyColumn(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    items(section.entries.indices.toList(), key = { "${section.id}_$it" }) { idx ->
+                        val term = section.entries[idx]
+                        ReferenceTermRow(
+                            term = term,
+                            onClick = { onExplain(ExplainerTarget.Term(term)) }
+                        )
+                    }
+                }
+            }
+        }
+
+        GuideDestination.Hub -> {
+            val q = query.trim().lowercase()
+            val matchingTopics = remember(allTopics, q) {
+                if (q.isEmpty()) emptyList()
+                else allTopics.filter { e ->
+                    e.title.lowercase().contains(q) ||
+                        e.summary.lowercase().contains(q) ||
+                        e.detail.lowercase().contains(q) ||
+                        VedicGuide.entry(e.topic, Language.EN).title.lowercase().contains(q)
+                }
+            }
+            val matchingTerms = remember(allRefSections, q) {
+                if (q.isEmpty()) emptyList()
+                else allRefSections.flatMap { sec ->
+                    sec.entries.filterIndexed { idx, m ->
+                        val enName = when (sec.id) {
+                            "muhurta" -> VedicStrings.muhurta(idx, Language.EN)
+                            "choghadiya" -> VedicStrings.choghadiya(idx, Language.EN)
+                            "nakshatra" -> VedicStrings.nakshatra(idx, Language.EN)
+                            "hora" -> VedicStrings.hora(idx, Language.EN)
+                            "prahar" -> VedicStrings.prahar(idx, Language.EN)
+                            else -> m.title
+                        }
+                        m.title.lowercase().contains(q) ||
+                            m.deityOrRuler.lowercase().contains(q) ||
+                            m.meaning.lowercase().contains(q) ||
+                            m.guidance.lowercase().contains(q) ||
+                            enName.lowercase().contains(q)
+                    }
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(p.background)
+                    .padding(horizontal = 14.dp)
+            ) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = VedicStrings.label("guide", lang),
+                    color = p.textPrimary,
+                    fontSize = 21.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = VedicStrings.label("guide_subtitle", lang),
+                    color = p.textSecondary,
+                    fontSize = 11.5.sp
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    singleLine = true,
+                    placeholder = { Text(VedicStrings.label("search_guide", lang), fontSize = 13.sp) },
+                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = p.textSecondary) },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) {
+                            IconButton(onClick = { query = "" }) {
+                                Icon(Icons.Outlined.Close, contentDescription = "Clear", tint = p.textSecondary)
+                            }
+                        }
                     },
-                    label = { Text(label, fontSize = 11.5.sp, maxLines = 1) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = p.accent.copy(alpha = 0.22f),
-                        selectedLabelColor = p.accent,
-                        containerColor = p.surfaceElevated,
-                        labelColor = p.textSecondary
+                    shape = RoundedCornerShape(16.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = p.accent,
+                        unfocusedBorderColor = p.border.copy(alpha = 0.65f),
+                        focusedContainerColor = p.surface,
+                        unfocusedContainerColor = p.surface,
+                        focusedTextColor = p.textPrimary,
+                        unfocusedTextColor = p.textPrimary
                     ),
-                    border = null
+                    modifier = Modifier.fillMaxWidth()
                 )
+                Spacer(modifier = Modifier.height(12.dp))
+
+                LazyColumn(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentPadding = PaddingValues(bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (q.isEmpty()) {
+                        // 2×2 M3 Topic Grid
+                        item(key = "topic_grid") {
+                            val counts = allTopics.groupingBy { it.topic.category }.eachCount()
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    TopicGridCard(
+                                        icon = Icons.Outlined.Timelapse,
+                                        title = VedicGuide.categoryLabel(GuideCategory.TIME, lang),
+                                        subtitle = VedicStrings.label("cat_sub_time", lang),
+                                        badge = countLabel(counts[GuideCategory.TIME] ?: 0, lang),
+                                        onClick = { destination = GuideDestination.TopicPage(GuideCategory.TIME) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    TopicGridCard(
+                                        icon = Icons.Outlined.Schedule,
+                                        title = VedicGuide.categoryLabel(GuideCategory.DAY, lang),
+                                        subtitle = VedicStrings.label("cat_sub_day", lang),
+                                        badge = countLabel(counts[GuideCategory.DAY] ?: 0, lang),
+                                        onClick = { destination = GuideDestination.TopicPage(GuideCategory.DAY) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    TopicGridCard(
+                                        icon = Icons.Outlined.CalendarMonth,
+                                        title = VedicGuide.categoryLabel(GuideCategory.CALENDAR, lang),
+                                        subtitle = VedicStrings.label("cat_sub_cal", lang),
+                                        badge = countLabel(counts[GuideCategory.CALENDAR] ?: 0, lang),
+                                        onClick = { destination = GuideDestination.TopicPage(GuideCategory.CALENDAR) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    TopicGridCard(
+                                        icon = Icons.Outlined.Widgets,
+                                        title = VedicGuide.categoryLabel(GuideCategory.WIDGETS, lang),
+                                        subtitle = VedicStrings.label("cat_sub_widget", lang),
+                                        badge = countLabel(counts[GuideCategory.WIDGETS] ?: 0, lang),
+                                        onClick = { destination = GuideDestination.TopicPage(GuideCategory.WIDGETS) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                        }
+
+                        // Reference Dictionary header
+                        item(key = "ref_title") {
+                            Text(
+                                text = VedicStrings.label("reference_dict", lang).uppercase(),
+                                color = p.accent,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.85.sp,
+                                modifier = Modifier.padding(top = 6.dp)
+                            )
+                        }
+
+                        // Grouped M3 Reference List Card
+                        item(key = "ref_group") {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(20.dp),
+                                color = p.surface,
+                                tonalElevation = 1.dp
+                            ) {
+                                Column {
+                                    allRefSections.forEachIndexed { idx, sec ->
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable { destination = GuideDestination.ReferencePage(sec.id) }
+                                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(32.dp)
+                                                    .background(p.accent.copy(alpha = 0.14f), RoundedCornerShape(10.dp)),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.AutoAwesome,
+                                                    contentDescription = null,
+                                                    tint = p.accent,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
+                                            Spacer(modifier = Modifier.width(12.dp))
+                                            Text(
+                                                text = sec.title,
+                                                color = p.textPrimary,
+                                                fontSize = 14.5.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            Text(
+                                                text = "${sec.entries.size}",
+                                                color = p.textSecondary,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                                                contentDescription = null,
+                                                tint = p.textSecondary.copy(alpha = 0.7f),
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                        if (idx < allRefSections.lastIndex) {
+                                            HorizontalDivider(
+                                                color = p.border.copy(alpha = 0.35f),
+                                                modifier = Modifier.padding(start = 60.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        // Search results (flat inline concepts + reference terms)
+                        if (matchingTopics.isEmpty() && matchingTerms.isEmpty()) {
+                            item(key = "no_hits") {
+                                Box(
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 36.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = VedicStrings.label("no_results", lang),
+                                        color = p.textSecondary,
+                                        fontSize = 13.5.sp
+                                    )
+                                }
+                            }
+                        } else {
+                            items(matchingTopics, key = { "st_${it.topic.name}" }) { entry ->
+                                ConceptCard(entry = entry, lang = lang, highlighted = false)
+                            }
+                            if (matchingTerms.isNotEmpty()) {
+                                item(key = "sr_header") {
+                                    Text(
+                                        text = VedicStrings.label("reference", lang).uppercase(),
+                                        color = p.accent,
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        letterSpacing = 0.8.sp,
+                                        modifier = Modifier.padding(top = 4.dp)
+                                    )
+                                }
+                                items(matchingTerms.indices.toList(), key = { "sr_$it" }) { idx ->
+                                    val term = matchingTerms[idx]
+                                    ReferenceTermRow(
+                                        term = term,
+                                        onClick = { onExplain(ExplainerTarget.Term(term)) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
-        Spacer(modifier = Modifier.height(6.dp))
+    }
+}
 
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+private fun countLabel(count: Int, lang: Language): String =
+    if (count == 1) VedicStrings.label("note_single", lang)
+    else "$count ${VedicStrings.label("topics_word", lang)}"
+
+@Composable
+private fun SubPageTopBar(
+    title: String,
+    countLabel: String?,
+    onBack: () -> Unit
+) {
+    val p = LocalNimeshaPalette.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                contentDescription = "Back",
+                tint = p.textPrimary
+            )
+        }
+        Spacer(modifier = Modifier.width(4.dp))
+        Text(
+            text = title,
+            color = p.textPrimary,
+            fontSize = 19.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        if (countLabel != null) {
+            Text(
+                text = countLabel,
+                color = p.textSecondary,
+                fontSize = 11.5.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun TopicGridCard(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    badge: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val p = LocalNimeshaPalette.current
+    Surface(
+        modifier = modifier
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(20.dp),
+        color = p.surface,
+        tonalElevation = 1.dp
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            items(filteredTopics, key = { "topic_${it.topic.name}" }) { entry ->
-                ConceptCard(
-                    entry = entry,
-                    lang = lang,
-                    highlighted = entry.topic == highlightedTopic
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .background(p.accent.copy(alpha = 0.16f), RoundedCornerShape(11.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = p.accent,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Text(
+                    text = badge,
+                    color = p.textSecondary,
+                    fontSize = 10.sp,
+                    maxLines = 1
                 )
             }
-
-            if (filteredRefs.isNotEmpty()) {
-                item(key = "ref_header") {
-                    Text(
-                        text = VedicStrings.label("reference", lang).uppercase(),
-                        color = p.accent,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 0.9.sp,
-                        modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
-                    )
-                }
-
-                items(filteredRefs, key = { "ref_${it.id}" }) { section ->
-                    val expanded = (section.id in expandedRefs) || q.isNotEmpty()
-                    ReferenceAccordion(
-                        section = section,
-                        expanded = expanded,
-                        onToggle = {
-                            expandedRefs = if (expanded) expandedRefs - section.id else expandedRefs + section.id
-                        },
-                        onSelectTerm = { onExplain(ExplainerTarget.Term(it)) }
-                    )
-                }
-            }
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = title,
+                color = p.textPrimary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                color = p.textSecondary,
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -375,83 +619,52 @@ private fun ConceptCard(
 }
 
 @Composable
-private fun ReferenceAccordion(
-    section: ReferenceSection,
-    expanded: Boolean,
-    onToggle: () -> Unit,
-    onSelectTerm: (TermMeaning) -> Unit
+private fun ReferenceTermRow(
+    term: TermMeaning,
+    onClick: () -> Unit
 ) {
     val p = LocalNimeshaPalette.current
+    val qColor = qualityColor(term.quality)
     Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
         color = p.surface,
         tonalElevation = 1.dp
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onToggle)
-                    .padding(horizontal = 15.dp, vertical = 13.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(modifier = Modifier.size(8.dp).background(qColor, CircleShape))
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = section.title,
+                    text = term.title,
                     color = p.textPrimary,
-                    fontSize = 14.5.sp,
-                    fontWeight = FontWeight.SemiBold
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Icon(
-                    imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                    contentDescription = if (expanded) "Collapse" else "Expand",
-                    tint = p.accent
+                Text(
+                    text = term.deityOrRuler,
+                    color = p.textSecondary,
+                    fontSize = 11.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            if (expanded) {
-                HorizontalDivider(color = p.border.copy(alpha = 0.45f))
-                section.entries.forEachIndexed { idx, term ->
-                    val qColor = qualityColor(term.quality)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onSelectTerm(term) }
-                            .padding(horizontal = 15.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(7.dp)
-                                .background(qColor, CircleShape)
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = term.title,
-                                color = p.textPrimary,
-                                fontSize = 13.5.sp,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = term.deityOrRuler,
-                                color = p.textSecondary,
-                                fontSize = 11.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                    if (idx < section.entries.lastIndex) {
-                        HorizontalDivider(
-                            color = p.border.copy(alpha = 0.28f),
-                            modifier = Modifier.padding(start = 32.dp)
-                        )
-                    }
-                }
-            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                contentDescription = null,
+                tint = p.textSecondary.copy(alpha = 0.65f),
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }

@@ -53,6 +53,7 @@ fun NimeshaRoot(viewModel: MainViewModel) {
     var tab by remember { mutableIntStateOf(0) }
     var explainerTarget by remember { mutableStateOf<ExplainerTarget?>(null) }
     var highlightedGuideTopic by remember { mutableStateOf<GuideTopic?>(null) }
+    var guideHubResetKey by remember { mutableIntStateOf(0) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         if (deskClockOpen) {
@@ -82,7 +83,12 @@ fun NimeshaRoot(viewModel: MainViewModel) {
                         navItems.forEachIndexed { idx, (label, icon) ->
                             NavigationBarItem(
                                 selected = tab == idx,
-                                onClick = { tab = idx },
+                                onClick = {
+                                    if (idx == 3 && tab == 3) {
+                                        guideHubResetKey++
+                                    }
+                                    tab = idx
+                                },
                                 icon = { Icon(icon, contentDescription = label) },
                                 label = {
                                     Text(
@@ -139,6 +145,7 @@ fun NimeshaRoot(viewModel: MainViewModel) {
                         3 -> GuideScreen(
                             prefs = prefs,
                             highlightedTopic = highlightedGuideTopic,
+                            hubResetKey = guideHubResetKey,
                             onClearHighlight = { highlightedGuideTopic = null },
                             onExplain = { explainerTarget = it }
                         )

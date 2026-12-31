@@ -453,6 +453,14 @@ object VedicStrings {
         "learn_more" -> pick(lang, "Learn more", "अधिक जानें", "વધુ જાણો", "अधिकं जानन्तु")
         "adhik_badge" -> pick(lang, "Adhik", "अधिक", "અધિક", "अधिक")
         "jump_month_title" -> pick(lang, "Jump to Month & Year", "माह और वर्ष चुनें", "મહિનો અને વર્ષ પસંદ કરો", "मासवर्षचयनम्")
+        "reference_dict" -> pick(lang, "Reference Dictionary", "संदर्भ शब्दकोश", "સંદર્ભ શબ્દકોશ", "सन्दर्भकोशः")
+        "topics_word" -> pick(lang, "topics", "विषय", "વિષયો", "विषयाः")
+        "note_single" -> pick(lang, "1 note", "१ सूचना", "૧ નોંધ", "१ सूचना")
+        "no_results" -> pick(lang, "No matches found", "कोई परिणाम नहीं मिला", "કોઈ પરિણામ મળ્યું નથી", "किमपि न लब्धम्")
+        "cat_sub_time" -> pick(lang, "Nimesha & Ghati", "निमेष व घटी", "નિમેષ અને ઘટી", "निमेषघट्यौ")
+        "cat_sub_day" -> pick(lang, "Muhurta & Kaals", "मुहूर्त व काल", "મુહૂર્ત અને કાળ", "मुहूर्तकालाः")
+        "cat_sub_cal" -> pick(lang, "Tithi, Maas, Era", "तिथि, मास, संवत्", "તિથિ, માસ, સંવત", "तिथिमाससंवतः")
+        "cat_sub_widget" -> pick(lang, "Battery & refresh", "बैटरी व अपडेट", "બેટરી અને અપડેટ", "विद्युत्सूचना")
         else -> key
     }
 

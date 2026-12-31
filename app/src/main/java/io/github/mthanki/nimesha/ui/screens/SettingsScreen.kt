@@ -389,7 +389,7 @@ fun SettingsScreen(
             NimeshaCard {
                 SectionHeader(title = "Privacy & License")
                 Text(
-                    text = "MIT License · Nimesha v0.5.1\n" +
+                    text = "MIT License · Nimesha v0.5.2\n" +
                         "• Pure Kotlin astronomy (Jean Meeus Ch. 25/47 + Lahiri/Chitrapaksha ayanamsha + NOAA sunrise/sunset). No AGPL ephemeris.\n" +
                         "• Zero INTERNET, storage, or location permissions.\n" +
                         "• Zero analytics, Play Services, or closed SDKs.\n" +

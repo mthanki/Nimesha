@@ -1,30 +1,38 @@
 package io.github.mthanki.nimesha.ui.components
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.mthanki.nimesha.engine.TimeScale
 import io.github.mthanki.nimesha.engine.VedicTime
@@ -32,12 +40,17 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import java.time.Instant
 
+private val DigitMorphEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
+
 /**
  * Isolated leaf composable for the numeric Vedic clock readout.
- * - Uses tabular figures (`tnum`) so digit width NEVER jitters.
- * - Animates ONLY the individual pair of digits that actually changed with a snappy
- *   GPU-friendly vertical roll (115 ms, clip=false to keep fast), while sleeping right
- *   until the next Nimesha (~213 ms) or Vipala (~400 ms) boundary — zero leak to parent!
+ * - Renders each digit (0–9) as a crisp, bold, zero-allocation vector stroke path.
+ * - Morphs ONLY the individual digit that actually changed (e.g., on 07 → 08, `0` stays
+ *   rock-steady while ONLY `7` organically bends into `8`!).
+ * - Fast Nimesha / Vipala ones-digit morphs in 148 ms (settles ~65 ms inside the ~213 ms beat);
+ *   slower digits glide in 210 ms; steady digits consume ZERO animation frames.
+ * - Colons are drawn as matching geometric dots so alignment & weight stay pixel-perfect
+ *   across both NowScreen and DeskClockScreen (including Red Night Mode).
  */
 @Composable
 fun LiveVedicDigits(
@@ -70,63 +83,186 @@ fun LiveVedicDigits(
         }
     }
 
-    val digitStyle = remember(color, fontSize, letterSpacing) {
-        TextStyle(
-            color = color,
-            fontSize = fontSize,
-            fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.Monospace,
-            letterSpacing = letterSpacing,
-            fontFeatureSettings = "tnum"
-        )
+    val density = LocalDensity.current
+    val glyphHeight: Dp = with(density) { (fontSize * 0.86f).toDp() }
+    val glyphWidth: Dp = glyphHeight * 0.68f
+    val strokeWidthDp: Dp = glyphHeight * 0.132f
+    val colonWidth: Dp = glyphHeight * 0.25f
+    val digitGap: Dp = with(density) {
+        (letterSpacing.toDp() * 0.9f).coerceAtLeast(1.dp)
+    }
+
+    val description = if (timeScale == TimeScale.PURANIC) {
+        val p = VedicTime.toPuranic(Instant.ofEpochMilli(nowMs), ahoratraSunrise, nextSunrise)
+        "%02d:%02d:%02d:%02d".format(p.muhurta, p.kala, p.kashtha, p.nimesha)
+    } else {
+        val s = VedicTime.toSiddhantic(Instant.ofEpochMilli(nowMs), ahoratraSunrise, nextSunrise)
+        "%02d:%02d:%02d".format(s.ghati, s.pala, s.vipala)
     }
 
     Row(
-        modifier = modifier,
+        modifier = modifier.semantics { contentDescription = description },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
         if (timeScale == TimeScale.PURANIC) {
             val p = VedicTime.toPuranic(Instant.ofEpochMilli(nowMs), ahoratraSunrise, nextSunrise)
-            RollingPair(p.muhurta, digitStyle)
-            Text(":", style = digitStyle)
-            RollingPair(p.kala, digitStyle)
-            Text(":", style = digitStyle)
-            RollingPair(p.kashtha, digitStyle)
-            Text(":", style = digitStyle)
-            RollingPair(p.nimesha, digitStyle)
+            MorphingPair(p.muhurta, color, glyphWidth, glyphHeight, strokeWidthDp, digitGap, 210)
+            MorphingColon(color, colonWidth, glyphHeight, strokeWidthDp)
+            MorphingPair(p.kala, color, glyphWidth, glyphHeight, strokeWidthDp, digitGap, 210)
+            MorphingColon(color, colonWidth, glyphHeight, strokeWidthDp)
+            MorphingPair(p.kashtha, color, glyphWidth, glyphHeight, strokeWidthDp, digitGap, 210)
+            MorphingColon(color, colonWidth, glyphHeight, strokeWidthDp)
+            MorphingPair(p.nimesha, color, glyphWidth, glyphHeight, strokeWidthDp, digitGap, 148, tensMorphMs = 200)
         } else {
             val s = VedicTime.toSiddhantic(Instant.ofEpochMilli(nowMs), ahoratraSunrise, nextSunrise)
-            RollingPair(s.ghati, digitStyle)
-            Text(":", style = digitStyle)
-            RollingPair(s.pala, digitStyle)
-            Text(":", style = digitStyle)
-            RollingPair(s.vipala, digitStyle)
+            MorphingPair(s.ghati, color, glyphWidth, glyphHeight, strokeWidthDp, digitGap, 210)
+            MorphingColon(color, colonWidth, glyphHeight, strokeWidthDp)
+            MorphingPair(s.pala, color, glyphWidth, glyphHeight, strokeWidthDp, digitGap, 210)
+            MorphingColon(color, colonWidth, glyphHeight, strokeWidthDp)
+            MorphingPair(s.vipala, color, glyphWidth, glyphHeight, strokeWidthDp, digitGap, 175, tensMorphMs = 210)
         }
     }
 }
 
 @Composable
-private fun RollingPair(value: Int, style: TextStyle) {
-    AnimatedContent(
-        targetState = value,
-        transitionSpec = {
-            (slideInVertically(animationSpec = tween(115, easing = FastOutSlowInEasing)) { it / 2 } +
-                fadeIn(animationSpec = tween(95)))
-                .togetherWith(
-                    slideOutVertically(animationSpec = tween(115, easing = FastOutSlowInEasing)) { -it / 2 } +
-                        fadeOut(animationSpec = tween(85))
-                )
-                .using(SizeTransform(clip = false))
-        },
-        label = "vedic_pair"
-    ) { v ->
-        Text(
-            text = "%02d".format(v),
-            style = style,
-            maxLines = 1
+private fun MorphingPair(
+    value: Int,
+    color: Color,
+    digitWidth: Dp,
+    digitHeight: Dp,
+    strokeWidth: Dp,
+    gap: Dp,
+    onesMorphMs: Int,
+    tensMorphMs: Int = onesMorphMs
+) {
+    val clamped = value.coerceIn(0, 99)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        MorphingDigit(
+            digit = clamped / 10,
+            color = color,
+            width = digitWidth,
+            height = digitHeight,
+            strokeWidth = strokeWidth,
+            morphDurationMs = tensMorphMs
+        )
+        Spacer(modifier = Modifier.width(gap))
+        MorphingDigit(
+            digit = clamped % 10,
+            color = color,
+            width = digitWidth,
+            height = digitHeight,
+            strokeWidth = strokeWidth,
+            morphDurationMs = onesMorphMs
         )
     }
+}
+
+@Composable
+private fun MorphingDigit(
+    digit: Int,
+    color: Color,
+    width: Dp,
+    height: Dp,
+    strokeWidth: Dp,
+    morphDurationMs: Int
+) {
+    val clamped = digit.coerceIn(0, 9)
+    val fromDigitState = remember { mutableIntStateOf(clamped) }
+    val toDigitState = remember { mutableIntStateOf(clamped) }
+    val progressState = remember { mutableFloatStateOf(1f) }
+    val scratchBuf = remember { FloatArray(MorphingDigitGeometry.POINT_COUNT * 2) }
+    val snapFromBuf = remember { FloatArray(MorphingDigitGeometry.POINT_COUNT * 2) }
+    val useSnapFrom = remember { booleanArrayOf(false) }
+
+    LaunchedEffect(clamped) {
+        if (clamped == toDigitState.intValue && progressState.floatValue >= 1f) return@LaunchedEffect
+        // If interrupted mid-morph, capture the live blended pose so there is zero jump!
+        val currentP = progressState.floatValue
+        if (currentP < 1f) {
+            val fPts = if (useSnapFrom[0]) snapFromBuf else MorphingDigitGeometry.points(fromDigitState.intValue)
+            val tPts = MorphingDigitGeometry.points(toDigitState.intValue)
+            MorphingDigitGeometry.lerpInto(fPts, tPts, DigitMorphEasing.transform(currentP), snapFromBuf)
+            useSnapFrom[0] = true
+        } else {
+            fromDigitState.intValue = toDigitState.intValue
+            useSnapFrom[0] = false
+        }
+        toDigitState.intValue = clamped
+        progressState.floatValue = 0f
+
+        val durationNs = morphDurationMs * 1_000_000L
+        var startNs = 0L
+        while (true) {
+            val done = withFrameNanos { frameNs ->
+                if (startNs == 0L) startNs = frameNs
+                val p = ((frameNs - startNs).toFloat() / durationNs.toFloat()).coerceIn(0f, 1f)
+                progressState.floatValue = p
+                p >= 1f
+            }
+            if (done) break
+        }
+    }
+
+    Spacer(
+        modifier = Modifier
+            .size(width = width, height = height)
+            .drawWithCache {
+                val w = this.size.width
+                val h = this.size.height
+                val stroke = Stroke(
+                    width = strokeWidth.toPx(),
+                    cap = StrokeCap.Round,
+                    join = StrokeJoin.Round
+                )
+                val path = Path()
+
+                onDrawBehind {
+                    val p = progressState.floatValue
+                    val pts = if (p >= 1f) {
+                        MorphingDigitGeometry.points(toDigitState.intValue)
+                    } else {
+                        val eased = DigitMorphEasing.transform(p)
+                        val fromPts = if (useSnapFrom[0]) snapFromBuf else MorphingDigitGeometry.points(fromDigitState.intValue)
+                        val toPts = MorphingDigitGeometry.points(toDigitState.intValue)
+                        MorphingDigitGeometry.lerpInto(fromPts, toPts, eased, scratchBuf)
+                        scratchBuf
+                    }
+
+                    path.reset()
+                    path.moveTo(pts[0] * w, pts[1] * h)
+                    var idx = 2
+                    while (idx < pts.size) {
+                        path.lineTo(pts[idx] * w, pts[idx + 1] * h)
+                        idx += 2
+                    }
+                    drawPath(path = path, color = color, style = stroke)
+                }
+            }
+    )
+}
+
+@Composable
+private fun MorphingColon(
+    color: Color,
+    width: Dp,
+    height: Dp,
+    strokeWidth: Dp
+) {
+    Spacer(
+        modifier = Modifier
+            .size(width = width, height = height)
+            .drawWithCache {
+                val cx = this.size.width * 0.5f
+                val r = strokeWidth.toPx() * 0.56f
+                val topDot = Offset(cx, this.size.height * 0.34f)
+                val botDot = Offset(cx, this.size.height * 0.66f)
+                onDrawBehind {
+                    drawCircle(color = color, radius = r, center = topDot)
+                    drawCircle(color = color, radius = r, center = botDot)
+                }
+            }
+    )
 }
 
 /**

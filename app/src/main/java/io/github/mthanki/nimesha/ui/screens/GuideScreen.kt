@@ -54,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.mthanki.nimesha.data.UserPreferences
+import io.github.mthanki.nimesha.engine.CosmicMeanings
 import io.github.mthanki.nimesha.engine.CosmicStrings
 import io.github.mthanki.nimesha.engine.CosmicTime
 import io.github.mthanki.nimesha.engine.GuideCategory
@@ -68,6 +69,7 @@ import io.github.mthanki.nimesha.engine.TithiInfo
 import io.github.mthanki.nimesha.engine.VedicGuide
 import io.github.mthanki.nimesha.engine.VedicMeanings
 import io.github.mthanki.nimesha.engine.VedicStrings
+import io.github.mthanki.nimesha.engine.Yuga
 import io.github.mthanki.nimesha.ui.components.CosmicProgressBar
 import io.github.mthanki.nimesha.ui.components.ExplainerTarget
 import io.github.mthanki.nimesha.ui.components.KeyValueRow
@@ -160,6 +162,7 @@ fun GuideScreen(
                 cosmic = cosmic,
                 clockFormat = prefs.panchang.clockFormat,
                 lang = lang,
+                onExplain = onExplain,
                 onBack = { destination = GuideDestination.Hub }
             )
         }
@@ -558,6 +561,7 @@ private fun CosmicGuidePage(
     cosmic: CosmicTime.CosmicSnapshot,
     clockFormat: io.github.mthanki.nimesha.engine.ClockFormat,
     lang: Language,
+    onExplain: (ExplainerTarget) -> Unit,
     onBack: () -> Unit
 ) {
     val p = LocalNimeshaPalette.current
@@ -647,28 +651,37 @@ private fun CosmicGuidePage(
                         )
                         KeyValueRow(
                             label = CosmicStrings.label("manvantara_short", lang),
-                            value = "$manvName (${cosmic.manvantaraNumber}/14)"
+                            value = "$manvName (${cosmic.manvantaraNumber}/14)",
+                            onClick = {
+                                val curr = cosmic.manvantaras.first { it.number == cosmic.manvantaraNumber }
+                                onExplain(ExplainerTarget.Term(CosmicMeanings.manvantara(curr, lang)))
+                            }
                         )
                         KeyValueRow(
                             label = CosmicStrings.label("mahayuga_short", lang),
-                            value = "${cosmic.mahayugaNumber} / 71"
+                            value = "${cosmic.mahayugaNumber} / 71",
+                            onClick = { onExplain(ExplainerTarget.Term(CosmicMeanings.mahayuga(lang))) }
                         )
                         KeyValueRow(
                             label = CosmicStrings.label("kali_progress", lang),
                             value = "${CosmicTime.formatNumber(cosmic.kaliRunningYear)} ${CosmicStrings.label("running_year", lang)}",
-                            sub = "${CosmicTime.formatNumber(cosmic.kaliRemainingYears)} ${CosmicStrings.label("yrs_left", lang)}"
+                            sub = "${CosmicTime.formatNumber(cosmic.kaliRemainingYears)} ${CosmicStrings.label("yrs_left", lang)}",
+                            onClick = { onExplain(ExplainerTarget.Term(CosmicMeanings.yuga(Yuga.KALI, lang))) }
                         )
                         KeyValueRow(
                             label = CosmicStrings.label("srishti_samvat", lang),
-                            value = CosmicTime.formatNumber(cosmic.srishtiSamvatYears)
+                            value = CosmicTime.formatNumber(cosmic.srishtiSamvatYears),
+                            onClick = { onExplain(ExplainerTarget.Term(CosmicMeanings.srishtiSamvat(lang))) }
                         )
                         KeyValueRow(
                             label = CosmicStrings.label("kalpa_elapsed", lang),
-                            value = CosmicTime.formatNumber(cosmic.kalpaElapsedYears)
+                            value = CosmicTime.formatNumber(cosmic.kalpaElapsedYears),
+                            onClick = { onExplain(ExplainerTarget.Term(CosmicMeanings.kalpa(lang))) }
                         )
                         KeyValueRow(
                             label = CosmicStrings.label("brahma_elapsed", lang),
-                            value = CosmicTime.formatNumber(cosmic.brahmaElapsedYears)
+                            value = CosmicTime.formatNumber(cosmic.brahmaElapsedYears),
+                            onClick = { onExplain(ExplainerTarget.Term(CosmicMeanings.mahakalpa(lang))) }
                         )
                     }
                 }
@@ -687,8 +700,28 @@ private fun CosmicGuidePage(
             }
 
             items(ladder, key = { "lad_${it.id}" }) { row ->
+                val ladderExplain: (() -> Unit)? = when (row.id) {
+                    "nimesha", "kashtha", "kala" -> ({ onExplain(ExplainerTarget.Topic(GuideTopic.TIME_PURANIC)) })
+                    "muhurta" -> ({ onExplain(ExplainerTarget.Topic(GuideTopic.MUHURTA)) })
+                    "satya" -> ({ onExplain(ExplainerTarget.Term(CosmicMeanings.yuga(Yuga.SATYA, lang))) })
+                    "treta" -> ({ onExplain(ExplainerTarget.Term(CosmicMeanings.yuga(Yuga.TRETA, lang))) })
+                    "dwapara" -> ({ onExplain(ExplainerTarget.Term(CosmicMeanings.yuga(Yuga.DWAPARA, lang))) })
+                    "kali" -> ({ onExplain(ExplainerTarget.Term(CosmicMeanings.yuga(Yuga.KALI, lang))) })
+                    "mahayuga" -> ({ onExplain(ExplainerTarget.Term(CosmicMeanings.mahayuga(lang))) })
+                    "manvantara" -> ({
+                        val curr = cosmic.manvantaras.first { it.number == cosmic.manvantaraNumber }
+                        onExplain(ExplainerTarget.Term(CosmicMeanings.manvantara(curr, lang)))
+                    })
+                    "kalpa" -> ({ onExplain(ExplainerTarget.Term(CosmicMeanings.shwetavarahaKalpa(lang))) })
+                    "parardha" -> ({ onExplain(ExplainerTarget.Term(CosmicMeanings.parardha(cosmic.isSecondParardha, lang))) })
+                    "mahakalpa" -> ({ onExplain(ExplainerTarget.Term(CosmicMeanings.mahakalpa(lang))) })
+                    else -> null
+                }
                 Surface(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .let { if (ladderExplain != null) it.clickable(onClick = ladderExplain) else it },
                     shape = RoundedCornerShape(16.dp),
                     color = p.surface,
                     tonalElevation = if (row.isCurrent) 3.dp else 1.dp,
@@ -797,6 +830,7 @@ private fun CosmicGuidePage(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .background(if (isCurr) p.gold.copy(alpha = 0.08f) else p.surface)
+                                    .clickable { onExplain(ExplainerTarget.Term(CosmicMeanings.manvantara(m, lang))) }
                                     .padding(horizontal = 14.dp, vertical = 11.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {

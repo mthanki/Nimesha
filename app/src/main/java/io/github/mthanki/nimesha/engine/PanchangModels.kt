@@ -145,6 +145,7 @@ data class PanchangSnapshot(
     val karanaEnd: Instant,
     val solarRashiIndex: Int,        // 0..11
     val lunarRashiIndex: Int,        // 0..11
+    val lunarElongationDeg: Double = 0.0, // 0..360 geocentric Moon-Sun angle (0=Amavasya, 180=Purnima)
     val muhurtas: List<NamedInterval>,         // 30 (15 day + 15 night)
     val currentMuhurta: NamedInterval,
     val brahmaMuhurta: NamedInterval,

@@ -14,11 +14,11 @@
 
 ---
 
-## Features (`v0.6.4`)
+## Features (`v0.7.0`)
 
 - **Anti-Anxiety, Muhurta-First Hero Clock (5 Dead-Center Tap-to-Cycle Views)**
   - Fixed-height serene card with **zero vertical jump** and a full-bleed divided **`? Learn about <active mode>`** footer.
-  - **1/5 · Muhurta (default):** always-whole luminous **obsidian-and-gold witness sphere** — dead-center `X / 30` + `Day`/`Night` while a single soft golden sun-point glides calmly across the unchanging sky arc (never filling or draining, zero minutes/seconds!), bold Muhurta name, and `12h AM/PM` window.
+  - **1/5 · Muhurta (default):** pure luminous **Chandra (Moon) orb** rendered from live astronomical Moon–Sun elongation + **only the current Muhurta name** (zero numbers, zero `X/30`, zero minutes/seconds, zero range!).
   - **2/5 · Choghadiya & Prahar:** quality-colored Choghadiya, calm minutes left, and active Prahar (`1–4` Day/Night).
   - **3/5 · Muhurta : Kala:** live creeping `~96 s` ring + dead-center countdown + morphing `Muhurta : Kala` vector pair.
   - **4/5 · Ghati : Pala:** Siddhantic `~24 s` ring + dead-center countdown + morphing `Ghati : Pala` vector pair.
@@ -59,7 +59,7 @@ $env:JAVA_HOME = "C:\Users\Mehul\AppData\Local\Programs\MicrosoftJDK\jdk-17"
 
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
 - R8-optimized APK (debug-signed for side-by-side testing): `app/build/outputs/apk/perf/app-perf.apk` (~**1.80 MB**)
-- Unit tests: `34/34` JVM tests covering Vedic time math, solar events, Panchang transitions, Adhik Maas, Cosmic Time identities, Vrat rules, localization, and morphing digit geometry.
+- Unit tests: `36/36` JVM tests covering Vedic time math, lunar phase math, solar events, Panchang transitions, Adhik Maas, Cosmic Time identities & meanings (`EN/HI/GU/SA`), Vrat rules, localization, and morphing digit geometry.
 
 ## License
 

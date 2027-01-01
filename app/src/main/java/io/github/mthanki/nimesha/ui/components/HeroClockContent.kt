@@ -35,14 +35,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
@@ -126,45 +122,25 @@ fun HeroClockContent(
                     verticalArrangement = Arrangement.Center
                 ) {
                     when (mode) {
-                        // #1: Eternal Witness Sphere — always whole, always full (NO filling/draining, NO m/:ss!)
-                        // A single soft golden sun-point glides calmly across the unchanging sky arc.
+                        // #1: Pure Chandra (real astronomical Moon phase) + current Muhurta name ONLY.
+                        // Zero numbers, zero X/30, zero m/:ss, zero time range — pure calm presence.
                         HeroMode.MUHURTA -> {
                             val muh = snapshot.currentMuhurta
-                            val muhNumber = muh.index + 1
                             val muhName = VedicStrings.muhurta(muh.nameIndex, language)
-                            val halfLabel = if (muh.isDay) VedicStrings.label("day", language) else VedicStrings.label("night", language)
 
-                            MuhurtaWitnessSphere(
-                                start = muh.start,
-                                end = muh.end,
-                                size = dialSize
-                            ) {
-                                DeadCenterArcContent(
-                                    primary = "$muhNumber / 30",
-                                    primaryColor = p.textPrimary,
-                                    primarySize = if (compactDeskMode) 32.sp else 30.sp,
-                                    bottomHint = halfLabel,
-                                    bottomColor = p.textSecondary,
-                                    bottomOffsetDp = 30.dp
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(10.dp))
+                            ChandraMoonOrb(
+                                elongationDeg = snapshot.lunarElongationDeg,
+                                size = if (compactDeskMode) 152.dp else 164.dp
+                            )
+                            Spacer(modifier = Modifier.height(18.dp))
                             Text(
                                 text = muhName,
                                 color = p.textPrimary,
-                                fontSize = if (compactDeskMode) 30.sp else 27.sp,
+                                fontSize = if (compactDeskMode) 34.sp else 30.sp,
                                 fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = formatRange(muh.start, muh.end, zone, clockFormat),
-                                color = p.textSecondary,
-                                fontSize = 12.5.sp,
-                                textAlign = TextAlign.Center,
-                                maxLines = 1
                             )
                         }
 
@@ -495,141 +471,6 @@ private fun HeroModeDots(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-    }
-}
-
-/**
- * Always-whole, always-full luminous obsidian-and-gold Sphere representing the eternal
- * witness (Atman) — NOT a filling/draining resource meter. A soft golden light point
- * glides calmly across a delicate sky arc spanning east → zenith → west over the Muhurta.
- * Pure `drawWithCache` Canvas, zero raster images, zero per-frame allocations.
- */
-@Composable
-private fun MuhurtaWitnessSphere(
-    start: Instant,
-    end: Instant,
-    size: Dp,
-    centerContent: @Composable () -> Unit
-) {
-    val p = LocalNimeshaPalette.current
-    val startMs = start.toEpochMilli()
-    val endMs = end.toEpochMilli()
-    val totalMs = (endMs - startMs).coerceAtLeast(1L).toDouble()
-    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
-
-    LaunchedEffect(startMs, endMs) {
-        while (isActive) {
-            val t = System.currentTimeMillis()
-            nowMs = t
-            if (t >= endMs) break
-            delay(15_000L)
-        }
-    }
-
-    val progress = ((nowMs - startMs).coerceIn(0L, totalMs.toLong()).toDouble() / totalMs).toFloat()
-
-    Box(
-        modifier = Modifier
-            .size(size)
-            .drawWithCache {
-                val w = this.size.width
-                val h = this.size.height
-                val cx = w * 0.5f
-                val cy = h * 0.5f
-                val center = Offset(cx, cy)
-                val r = minOf(w, h) * 0.44f
-
-                val sphereClip = Path().apply {
-                    addOval(Rect(center = center, radius = r))
-                }
-                val outerHalo = Brush.radialGradient(
-                    colors = listOf(
-                        p.gold.copy(alpha = 0.16f),
-                        p.accent.copy(alpha = 0.06f),
-                        Color.Transparent
-                    ),
-                    center = center,
-                    radius = r * 1.24f
-                )
-                val sphereBody = Brush.radialGradient(
-                    colors = listOf(
-                        p.accent.copy(alpha = 0.24f),
-                        p.surfaceElevated,
-                        p.background
-                    ),
-                    center = Offset(cx - r * 0.24f, cy - r * 0.30f),
-                    radius = r * 1.48f
-                )
-                val bottomWarmth = Brush.radialGradient(
-                    colors = listOf(
-                        p.gold.copy(alpha = 0.14f),
-                        Color.Transparent
-                    ),
-                    center = Offset(cx, cy + r * 0.72f),
-                    radius = r * 0.90f
-                )
-
-                // Delicate ecliptic / sky arc arching serenely above dead-center `23 / 30`
-                val p0x = cx - r * 0.78f
-                val p0y = cy - r * 0.08f
-                val p1x = cx
-                val p1y = cy - r * 0.96f
-                val p2x = cx + r * 0.78f
-                val p2y = cy - r * 0.08f
-                val skyArc = Path().apply {
-                    moveTo(p0x, p0y)
-                    quadraticTo(p1x, p1y, p2x, p2y)
-                }
-
-                val skyStroke = Stroke(width = 1.dp.toPx(), cap = StrokeCap.Round)
-                val rimStroke = Stroke(width = 1.4.dp.toPx())
-                val innerBevelStroke = Stroke(width = 0.9.dp.toPx())
-                val skyColor = p.gold.copy(alpha = 0.26f)
-                val rimColor = p.gold.copy(alpha = 0.56f)
-                val bevelColor = p.textPrimary.copy(alpha = 0.10f)
-                val sunHaloColor = p.gold.copy(alpha = 0.20f)
-                val sunMidColor = p.accent.copy(alpha = 0.55f)
-                val sunCoreColor = p.gold
-                val sunHotColor = Color(0xFFFFF6DE)
-                val haloR = 16.dp.toPx()
-                val midR = 7.5.dp.toPx()
-                val coreR = 3.6.dp.toPx()
-                val hotR = 1.5.dp.toPx()
-
-                onDrawBehind {
-                    // Soft ambient golden aura around the always-whole orb
-                    drawCircle(brush = outerHalo, radius = r * 1.24f, center = center)
-
-                    // Solid spherical body + quiet sky arc + gently gliding sun-point (clipped to orb)
-                    clipPath(sphereClip) {
-                        drawCircle(brush = sphereBody, radius = r, center = center)
-                        drawCircle(brush = bottomWarmth, radius = r, center = center)
-
-                        drawPath(path = skyArc, color = skyColor, style = skyStroke)
-
-                        // Quadratic Bezier position along east (0) → zenith (0.5) → west (1)
-                        val t = progress.coerceIn(0f, 1f)
-                        val inv = 1f - t
-                        val sx = inv * inv * p0x + 2f * inv * t * p1x + t * t * p2x
-                        val sy = inv * inv * p0y + 2f * inv * t * p1y + t * t * p2y
-                        val sunPos = Offset(sx, sy)
-
-                        drawCircle(color = sunHaloColor, radius = haloR, center = sunPos)
-                        drawCircle(color = sunMidColor, radius = midR, center = sunPos)
-                        drawCircle(color = sunCoreColor, radius = coreR, center = sunPos)
-                        drawCircle(color = sunHotColor, radius = hotR, center = sunPos)
-
-                        // Subtle inner glass edge sheen
-                        drawCircle(color = bevelColor, radius = r - 1.5.dp.toPx(), center = center, style = innerBevelStroke)
-                    }
-
-                    // Complete, unbroken warm-gold outer rim (always whole!)
-                    drawCircle(color = rimColor, radius = r, center = center, style = rimStroke)
-                }
-            },
-        contentAlignment = Alignment.Center
-    ) {
-        centerContent()
     }
 }
 

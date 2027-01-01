@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.mthanki.nimesha.data.UserPreferences
+import io.github.mthanki.nimesha.engine.CosmicMeanings
 import io.github.mthanki.nimesha.engine.CosmicStrings
 import io.github.mthanki.nimesha.engine.EkadashiTradition
 import io.github.mthanki.nimesha.engine.GuideTopic
@@ -469,7 +470,7 @@ fun NowScreen(
                     label = VedicStrings.label("vikram_samvat", lang),
                     value = "${snapshot.displayVikramSamvat(prefs.panchang.samvatSystem)}",
                     sub = VedicStrings.samvatsara(snapshot.samvatsaraIndex, lang),
-                    onClick = { onExplain(ExplainerTarget.Topic(GuideTopic.SAMVATSARA)) }
+                    onClick = { onExplain(ExplainerTarget.Term(CosmicMeanings.samvatsara(snapshot.samvatsaraIndex, lang))) }
                 )
                 KeyValueRow(
                     label = VedicStrings.label("shaka_samvat", lang),
@@ -480,13 +481,22 @@ fun NowScreen(
                     label = VedicStrings.label("maas", lang),
                     value = maasName,
                     valueColor = if (snapshot.isAdhikMaas) p.gold else p.textPrimary,
-                    sub = VedicStrings.paksha(snapshot.tithi.paksha, lang),
-                    onClick = { onExplain(ExplainerTarget.Topic(if (snapshot.isAdhikMaas) GuideTopic.ADHIK_MAAS else GuideTopic.MAAS)) }
+                    onClick = { onExplain(ExplainerTarget.Term(CosmicMeanings.maas(snapshot.displayMaasIndex(prefs.panchang.maasSystem), snapshot.isAdhikMaas, lang))) }
                 )
                 KeyValueRow(
-                    label = "${VedicStrings.label("ayana", lang)} · ${VedicStrings.label("ritu", lang)}",
-                    value = "${VedicStrings.ayana(snapshot.ayanaIndex, lang)} · ${VedicStrings.ritu(snapshot.rituIndex, lang)}",
-                    onClick = { onExplain(ExplainerTarget.Topic(GuideTopic.AYANA_RITU)) }
+                    label = VedicStrings.label("paksha", lang),
+                    value = VedicStrings.paksha(snapshot.tithi.paksha, lang),
+                    onClick = { onExplain(ExplainerTarget.Term(CosmicMeanings.paksha(snapshot.tithi.paksha, lang))) }
+                )
+                KeyValueRow(
+                    label = VedicStrings.label("ayana", lang),
+                    value = VedicStrings.ayana(snapshot.ayanaIndex, lang),
+                    onClick = { onExplain(ExplainerTarget.Term(CosmicMeanings.ayana(snapshot.ayanaIndex, lang))) }
+                )
+                KeyValueRow(
+                    label = VedicStrings.label("ritu", lang),
+                    value = VedicStrings.ritu(snapshot.rituIndex, lang),
+                    onClick = { onExplain(ExplainerTarget.Term(CosmicMeanings.ritu(snapshot.rituIndex, lang))) }
                 )
             }
         }
@@ -497,7 +507,8 @@ fun NowScreen(
                 snapshot = snapshot,
                 language = lang,
                 clockFormat = fmt,
-                onOpenCosmicGuide = onOpenCosmicGuide
+                onOpenCosmicGuide = onOpenCosmicGuide,
+                onExplain = onExplain
             )
         }
 

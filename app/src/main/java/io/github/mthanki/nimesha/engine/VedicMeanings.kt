@@ -12,7 +12,8 @@ data class TermMeaning(
     val meaning: String,
     val guidance: String,
     val categoryTopic: GuideTopic,
-    val eyebrow: String = ""
+    val eyebrow: String = "",
+    val openCosmicGuide: Boolean = false
 )
 
 object VedicMeanings {

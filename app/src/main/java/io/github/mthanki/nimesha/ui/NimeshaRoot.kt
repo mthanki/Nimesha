@@ -184,9 +184,14 @@ fun NimeshaRoot(viewModel: MainViewModel) {
             TermExplainerSheet(
                 language = lang,
                 target = currentTarget,
-                onOpenInGuideTab = { topic ->
+                onOpenInGuideTab = { topic, openCosmic ->
                     explainerTarget = null
-                    highlightedGuideTopic = topic
+                    if (openCosmic) {
+                        highlightedGuideTopic = null
+                        openCosmicKey++
+                    } else {
+                        highlightedGuideTopic = topic
+                    }
                     tab = 3
                 },
                 onDismiss = { explainerTarget = null }

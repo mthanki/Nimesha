@@ -97,6 +97,7 @@ object PanchangEngine {
 
         val solarRashi = Astronomy.solarRashiIndex(jdNow)
         val lunarRashi = floor(Astronomy.lunarSiderealLongitudeDeg(jdNow) / 30.0).toInt().coerceIn(0, 11)
+        val lunarElongationDeg = Astronomy.elongationDeg(jdNow)
 
         // Maas & Samvat computed from the lunation containing the active Vedic moment (or sunrise)
         val maasInfo = computeMaasInfo(jdNow, tithi.index)
@@ -178,6 +179,7 @@ object PanchangEngine {
             karanaEnd = karanaEnd,
             solarRashiIndex = solarRashi,
             lunarRashiIndex = lunarRashi,
+            lunarElongationDeg = lunarElongationDeg,
             muhurtas = muhurtas,
             currentMuhurta = currentMuhurta,
             brahmaMuhurta = brahmaMuhurta,

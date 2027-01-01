@@ -50,7 +50,7 @@ sealed interface ExplainerTarget {
 fun TermExplainerSheet(
     language: Language,
     target: ExplainerTarget,
-    onOpenInGuideTab: (GuideTopic) -> Unit,
+    onOpenInGuideTab: (GuideTopic, Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
     val p = LocalNimeshaPalette.current
@@ -153,7 +153,7 @@ fun TermExplainerSheet(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         FilledTonalButton(
-                            onClick = { onOpenInGuideTab(m.categoryTopic) },
+                            onClick = { onOpenInGuideTab(m.categoryTopic, m.openCosmicGuide) },
                             colors = ButtonDefaults.filledTonalButtonColors(
                                 containerColor = p.accent.copy(alpha = 0.22f),
                                 contentColor = p.accent
@@ -233,7 +233,7 @@ fun TermExplainerSheet(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         FilledTonalButton(
-                            onClick = { onOpenInGuideTab(target.topic) },
+                            onClick = { onOpenInGuideTab(target.topic, false) },
                             colors = ButtonDefaults.filledTonalButtonColors(
                                 containerColor = p.accent.copy(alpha = 0.22f),
                                 contentColor = p.accent

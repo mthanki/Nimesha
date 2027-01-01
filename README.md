@@ -14,7 +14,7 @@
 
 ---
 
-## Features (`v0.7.0`)
+## Features (`v0.7.1`)
 
 - **Anti-Anxiety, Muhurta-First Hero Clock (5 Dead-Center Tap-to-Cycle Views)**
   - Fixed-height serene card with **zero vertical jump** and a full-bleed divided **`? Learn about <active mode>`** footer.

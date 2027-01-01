@@ -126,15 +126,30 @@ fun ChandraMoonOrb(
                     litPath.close()
                 }
 
-                // Soft minimal lunar maria washes (whisper-faint organic texture, zero harsh craters)
-                val mare1Center = Offset(cx - r * 0.22f, cy - r * 0.18f)
-                val mare2Center = Offset(cx + r * 0.24f, cy - r * 0.06f)
-                val mare3Center = Offset(cx - r * 0.06f, cy + r * 0.24f)
-                val mare1R = r * 0.34f
-                val mare2R = r * 0.28f
-                val mare3R = r * 0.24f
+                // Soft feathered lunar maria washes (pre-cached radial gradients — zero hard edges!)
+                val mare1Center = Offset(cx - r * 0.24f, cy - r * 0.20f)
+                val mare2Center = Offset(cx + r * 0.26f, cy - r * 0.08f)
+                val mare3Center = Offset(cx - r * 0.06f, cy + r * 0.26f)
+                val mare1R = r * 0.44f
+                val mare2R = r * 0.36f
+                val mare3R = r * 0.34f
+                val mare1Brush = Brush.radialGradient(
+                    colors = listOf(mariaColor, Color.Transparent),
+                    center = mare1Center,
+                    radius = mare1R
+                )
+                val mare2Brush = Brush.radialGradient(
+                    colors = listOf(mariaColor, Color.Transparent),
+                    center = mare2Center,
+                    radius = mare2R
+                )
+                val mare3Brush = Brush.radialGradient(
+                    colors = listOf(mariaColor, Color.Transparent),
+                    center = mare3Center,
+                    radius = mare3R
+                )
                 val rimStroke = Stroke(width = 1.dp.toPx())
-                val rimColor = litPrimary.copy(alpha = if (drawLit) 0.26f else 0.34f)
+                val rimColor = litPrimary.copy(alpha = if (drawLit) 0.24f else 0.34f)
 
                 onDrawBehind {
                     drawCircle(brush = moonHalo, radius = haloRadius, center = center)
@@ -150,16 +165,16 @@ fun ChandraMoonOrb(
                             drawPath(path = litPath, brush = litBrush)
                         }
 
-                        // Whisper-faint surface washes strictly inside lit region
+                        // Feathered surface washes strictly inside lit region
                         if (drawFull) {
-                            drawCircle(color = mariaColor, radius = mare1R, center = mare1Center)
-                            drawCircle(color = mariaColor, radius = mare2R, center = mare2Center)
-                            drawCircle(color = mariaColor, radius = mare3R, center = mare3Center)
+                            drawCircle(brush = mare1Brush, radius = mare1R, center = mare1Center)
+                            drawCircle(brush = mare2Brush, radius = mare2R, center = mare2Center)
+                            drawCircle(brush = mare3Brush, radius = mare3R, center = mare3Center)
                         } else if (drawLit) {
                             clipPath(litPath) {
-                                drawCircle(color = mariaColor, radius = mare1R, center = mare1Center)
-                                drawCircle(color = mariaColor, radius = mare2R, center = mare2Center)
-                                drawCircle(color = mariaColor, radius = mare3R, center = mare3Center)
+                                drawCircle(brush = mare1Brush, radius = mare1R, center = mare1Center)
+                                drawCircle(brush = mare2Brush, radius = mare2R, center = mare2Center)
+                                drawCircle(brush = mare3Brush, radius = mare3R, center = mare3Center)
                             }
                         }
                     }

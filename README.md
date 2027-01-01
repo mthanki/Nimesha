@@ -14,7 +14,7 @@
 
 ---
 
-## Features (`v0.7.1`)
+## Features (`v0.7.2`)
 
 - **Anti-Anxiety, Muhurta-First Hero Clock (5 Dead-Center Tap-to-Cycle Views)**
   - Fixed-height serene card with **zero vertical jump** and a full-bleed divided **`? Learn about <active mode>`** footer.
@@ -33,7 +33,7 @@
   - Paksha, Tithi (+ exact end time, incl. Vriddhi/Kshaya), Vara (rolls over at local sunrise, not midnight), Nakshatra + Pada, Yoga, Karana, 30 named Muhurtas (incl. Brahma & Abhijit), Day & Night Choghadiya, Rahu Kaal / Yamaganda / Gulika, Hora, Prahar, and rule-based **Ekadashi** (**Smarta** / **Vaishnava** toggle), Purnima, Amavasya, Pradosh, Sankashti, and major festivals.
   - Swipeable **1900–2100 Calendar** pager with jump-to-month/year dialog and Vrat dots.
 - **5 Native Home-Screen Widgets (Zero Background Battery Drain)**
-  - **Nimesha Compact** (`4×1`) · **Nimesha Vedic Card** (`4×2`) · **Nimesha Muhurta** (`2×2`) · **Nimesha Choghadiya** (`2×1` resizable to `3×1`) · **Nimesha Cosmic** (`4×1`).
+  - **Nimesha Compact** (`4×1`) · **Nimesha Vedic Card** (`4×2`) · **Nimesha Muhurta** (`2×2`, pure live *Chandra* orb + current Muhurta name only — zero numbers!) · **Nimesha Choghadiya** (`2×1` resizable to `3×1`) · **Nimesha Cosmic** (`4×1`).
   - Uses native Android `Chronometer` countdowns (zero wakeups) and `AlarmManager` boundary refreshes (exact when permitted, safe inexact fallback otherwise).
   - *Why no 213 ms Nimesha on the home screen?* Android widgets cannot animate at ~5 Hz without killing battery; the live 213 ms pulse stays inside the app and Desk Clock.
 - **Guide Hub + 1-Tap Explainers & Localization (`EN / हिं / गुज / सं`)**

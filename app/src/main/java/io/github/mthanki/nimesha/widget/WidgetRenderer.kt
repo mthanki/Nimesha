@@ -190,24 +190,13 @@ object WidgetRenderer {
         settings: PanchangSettings
     ): RemoteViews {
         val lang = settings.language
-        val zone = settings.city.zoneId
-        val fmt = settings.clockFormat
         val muh = snap.currentMuhurta
         val muhName = VedicStrings.muhurta(muh.nameIndex, lang)
-        val muhQuality = VedicMeanings.muhurta(muh.nameIndex, lang).quality
-        val half = if (muh.isDay) VedicStrings.label("day", lang) else VedicStrings.label("night", lang)
-        val remainingMs = (muh.end.toEpochMilli() - snap.moment.toEpochMilli()).coerceAtLeast(1_000L)
-        val base = SystemClock.elapsedRealtime() + remainingMs
+        val moonBmp = WidgetMoonRenderer.render(snap.lunarElongationDeg)
 
         return RemoteViews(context.packageName, R.layout.widget_muhurta).apply {
-            setTextViewText(R.id.wm_eyebrow, VedicStrings.label("muhurta", lang).uppercase())
-            setTextViewText(R.id.wm_index, "${muh.index + 1} / 30")
+            setImageViewBitmap(R.id.wm_moon, moonBmp)
             setTextViewText(R.id.wm_name, muhName)
-            setTextColor(R.id.wm_name, qualityColorInt(muhQuality))
-            setTextViewText(R.id.wm_range, TimeFormat.formatRange(muh.start, muh.end, zone, fmt))
-            setTextViewText(R.id.wm_half, "$half · ")
-            setChronometerCountDown(R.id.wm_countdown, true)
-            setChronometer(R.id.wm_countdown, base, null, true)
             setOnClickPendingIntent(R.id.widget_muhurta_root, launchIntent(context))
         }
     }

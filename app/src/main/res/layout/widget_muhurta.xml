@@ -5,101 +5,27 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg_dark"
     android:clipToOutline="true"
-    android:gravity="center_horizontal"
+    android:gravity="center"
     android:orientation="vertical"
-    android:padding="14dp">
+    android:padding="12dp">
 
-    <LinearLayout
+    <ImageView
+        android:id="@+id/wm_moon"
+        android:layout_width="78dp"
+        android:layout_height="78dp"
+        android:contentDescription="@string/widget_muhurta_label"
+        android:scaleType="fitCenter" />
+
+    <TextView
+        android:id="@+id/wm_name"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <TextView
-            android:id="@+id/wm_eyebrow"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="MUHURTA"
-            android:textColor="@color/widget_accent"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/wm_index"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/widget_pill_muted"
-            android:paddingStart="7dp"
-            android:paddingEnd="7dp"
-            android:paddingTop="2dp"
-            android:paddingBottom="2dp"
-            android:text="23 / 30"
-            android:textColor="@color/widget_text_dark"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_marginTop="6dp"
+        android:ellipsize="end"
         android:gravity="center"
-        android:orientation="vertical">
-
-        <TextView
-            android:id="@+id/wm_name"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:gravity="center"
-            android:maxLines="1"
-            android:text="Vidhatri"
-            android:textColor="@color/widget_text_dark"
-            android:textSize="20sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/wm_range"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:ellipsize="end"
-            android:gravity="center"
-            android:maxLines="1"
-            android:text="12:16–1:09 AM"
-            android:textColor="@color/widget_sub_dark"
-            android:textSize="11.5sp" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:background="@drawable/widget_pill_saffron"
-        android:gravity="center"
-        android:orientation="horizontal"
-        android:paddingStart="10dp"
-        android:paddingEnd="10dp"
-        android:paddingTop="4dp"
-        android:paddingBottom="4dp">
-
-        <TextView
-            android:id="@+id/wm_half"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Night · "
-            android:textColor="@color/widget_sub_dark"
-            android:textSize="11sp" />
-
-        <Chronometer
-            android:id="@+id/wm_countdown"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:countDown="true"
-            android:textColor="@color/widget_accent"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-    </LinearLayout>
+        android:maxLines="1"
+        android:text="Puruhuta"
+        android:textColor="@color/widget_text_dark"
+        android:textSize="17sp"
+        android:textStyle="bold" />
 </LinearLayout>

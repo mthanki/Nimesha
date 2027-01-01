@@ -6,7 +6,7 @@
     <string name="widget_full_label">Nimesha Vedic Card</string>
     <string name="widget_full_desc">Samvat, Ayana, Ritu, Maas, Tithi, Vara, Nakshatra, Muhurta, Choghadiya, Ghati/Kala, Rahu Kaal.</string>
     <string name="widget_muhurta_label">Nimesha Muhurta</string>
-    <string name="widget_muhurta_desc">Calm current Muhurta, X/30 index, range, and live countdown.</string>
+    <string name="widget_muhurta_desc">Serene live Chandra moon phase and current Muhurta name.</string>
     <string name="widget_chog_label">Nimesha Choghadiya</string>
     <string name="widget_chog_desc">Active Choghadiya with quality color, next window preview, and countdown.</string>
     <string name="widget_cosmic_label">Nimesha Cosmic</string>
